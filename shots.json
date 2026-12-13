@@ -1,0 +1,6 @@
+[
+  { "name": "01-hero-gameplay.jpg", "query": "?shot=hero" },
+  { "name": "02-fish-fight.jpg", "query": "?shot=fight" },
+  { "name": "03-legendary-catch.jpg", "query": "?shot=legendary" },
+  { "name": "04-collection-journal.jpg", "query": "?shot=journal" }
+]

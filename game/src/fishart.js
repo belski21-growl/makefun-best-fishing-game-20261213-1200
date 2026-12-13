@@ -12,6 +12,14 @@ function seeded(str) {
   return () => { s = Math.imul(s ^ (s >>> 15), 2246822519); s ^= s >>> 13; return ((s >>> 0) % 10000) / 10000; };
 }
 
+// mute a species color toward natural grey-olive so illustrations read
+// like real fish, not flat cartoon fills (legendaries keep more chroma)
+function mute(hexColor, amt = 0.34) {
+  const n = parseInt(hexColor.slice(1), 16);
+  const grey = ((n >> 16 & 255) * 0.35 + (n >> 8 & 255) * 0.45 + (n & 255) * 0.2);
+  const mix = v => Math.round(v + (grey - v) * amt);
+  return `rgb(${mix(n >> 16 & 255)},${mix(n >> 8 & 255)},${mix(n & 255)})`;
+}
 function shade(hexColor, f) {
   const n = parseInt(hexColor.slice(1), 16);
   const r = Math.min(255, Math.round(((n >> 16) & 255) * f));
@@ -23,10 +31,10 @@ function shade(hexColor, f) {
 // scale rows: overlapping arcs clipped to the body
 function scaleRows(x0, x1, y0, y1, rnd, stroke, opacity) {
   let out = '';
-  const stepX = 11, stepY = 8.5, r = 7.5;
+  const stepX = 7.5, stepY = 5.6, r = 5.2;
   for (let y = y0, row = 0; y < y1; y += stepY, row++) {
     for (let x = x0 + (row % 2) * stepX * 0.5; x < x1; x += stepX) {
-      out += `<path d="M ${x - r} ${y} A ${r} ${r} 0 0 0 ${x + r} ${y}" fill="none" stroke="${stroke}" stroke-width="1.1" opacity="${opacity}"/>`;
+      out += `<path d="M ${x - r} ${y} A ${r} ${r} 0 0 0 ${x + r} ${y}" fill="none" stroke="${stroke}" stroke-width="0.8" opacity="${opacity}"/>`;
     }
   }
   return out;
@@ -157,7 +165,8 @@ function patternArt(sp, geo, rnd) {
 // Full illustration. known=false renders the same detailed silhouette dark.
 export function fishArtSVG(sp, known = true, uid = '') {
   const [lenF, depthF, tailF, finF, snoutF] = sp.body;
-  const [c1, c2, c3] = sp.colors.map(hex);
+  const rawCols = sp.colors.map(hex);
+  const [c1, c2, c3] = rawCols.map(c => mute(c, sp.legend ? 0.13 : 0.34));
   const rnd = seeded(sp.id);
   const midY = 52;
   const depth = sp.ray ? 30 : sp.eel ? 11 : 13 + depthF * 34;
@@ -166,7 +175,7 @@ export function fishArtSVG(sp, known = true, uid = '') {
   const pedY = Math.max(4.5, depth * 0.22); // caudal peduncle half-height
   const id = `fa-${sp.id}-${uid}`;
   const bodyFill = known ? `url(#${id}-body)` : `url(#${id}-dark)`;
-  const finFill = known ? shade(c2, 0.92) : '#232c38';
+  const finFill = known ? mute(rawCols[1], sp.legend ? 0.1 : 0.3) : '#232c38';
   const finEdge = known ? shade(c1, 0.62) : '#161d27';
 
   let bodyPath;
@@ -202,9 +211,9 @@ export function fishArtSVG(sp, known = true, uid = '') {
         C ${tx - 12} ${midY - tailH * 0.4}, ${tx - 15} ${midY - tailH * 0.16}, ${tx - 17} ${midY}
         C ${tx - 15} ${midY + tailH * 0.16}, ${tx - 12} ${midY + tailH * 0.4}, ${tx} ${midY + tailH * 1.02}
         C ${tx - 8} ${midY + tailH}, ${tailX + 16} ${midY + tailH * 0.72}, ${tailX - 3} ${midY + pedY} Z"
-        fill="${finFill}" opacity="0.92" stroke="${finEdge}" stroke-width="1.3"/>`;
-    for (let i = -3; i <= 3; i++) {
-      tail += `<path d="M ${tailX} ${midY} L ${tx - 6} ${midY + i * tailH * 0.3}" stroke="${finEdge}" stroke-width="1" opacity="0.55"/>`;
+        fill="${finFill}" opacity="0.78" stroke="${finEdge}" stroke-width="1.3"/>`;
+    for (let i = -6; i <= 6; i++) {
+      tail += `<path d="M ${tailX} ${midY} Q ${tailX + 16} ${midY + i * tailH * 0.13} ${tx - 5} ${midY + i * tailH * 0.155}" stroke="${finEdge}" stroke-width="0.7" fill="none" opacity="0.5"/>`;
     }
     if (sp.id === 'trout' || sp.id === 'salmon') tail += spots(tailX + 4, tx - 6, midY - tailH * 0.8, midY + tailH * 0.8, 22, rnd, '#2c3a2e', 1.5, 0.7);
   }
@@ -217,24 +226,24 @@ export function fishArtSVG(sp, known = true, uid = '') {
     fins += `<path d="M ${dX0} ${midY - depth * 0.82}
       C ${dX0 + 14} ${midY - depth * 0.82 - dH}, ${dX1 - 22} ${midY - depth * 0.7 - dH * 0.82}, ${dX1} ${midY - depth * 0.52}
       C ${dX1 - 30} ${midY - depth * 0.78}, ${dX0 + 26} ${midY - depth * 0.9}, ${dX0} ${midY - depth * 0.82} Z"
-      fill="${finFill}" opacity="0.94" stroke="${finEdge}" stroke-width="1.3"/>`;
-    for (let i = 0; i < 6; i++) {
-      const x = dX0 + 8 + i * ((dX1 - dX0 - 16) / 5);
-      fins += `<path d="M ${x} ${midY - depth * 0.84} L ${x + 4} ${midY - depth * 0.84 - dH * (0.86 - Math.abs(i - 2.5) * 0.13)}" stroke="${finEdge}" stroke-width="1" opacity="0.5"/>`;
+      fill="${finFill}" opacity="0.8" stroke="${finEdge}" stroke-width="1.3"/>`;
+    for (let i = 0; i < 11; i++) {
+      const x = dX0 + 6 + i * ((dX1 - dX0 - 12) / 10);
+      fins += `<path d="M ${x} ${midY - depth * 0.84} L ${x + 4} ${midY - depth * 0.84 - dH * (0.86 - Math.abs(i - 2.5) * 0.13)}" stroke="${finEdge}" stroke-width="0.7" opacity="0.45"/>`;
     }
     if (sp.id === 'sailfish') fins += spots(dX0 + 8, dX1 - 8, midY - depth - dH * 0.8, midY - depth * 0.85, 42, rnd, '#cfeaff', 1.7, 0.9);
     const aH = depth * 0.52;
     fins += `<path d="M ${tailX - 44} ${midY + depth * 0.72}
       C ${tailX - 30} ${midY + depth * 0.72 + aH}, ${tailX - 14} ${midY + depth * 0.6 + aH * 0.7}, ${tailX - 8} ${midY + depth * 0.4}
       C ${tailX - 26} ${midY + depth * 0.66}, ${tailX - 38} ${midY + depth * 0.74}, ${tailX - 44} ${midY + depth * 0.72} Z"
-      fill="${finFill}" opacity="0.92" stroke="${finEdge}" stroke-width="1.2"/>`;
+      fill="${finFill}" opacity="0.78" stroke="${finEdge}" stroke-width="1.2"/>`;
     // pectoral fin, swept back with rays
     const px = noseX + 30, py = midY + depth * 0.34;
     fins += `<path d="M ${px} ${py} C ${px + 16} ${py + 3}, ${px + 26} ${py + depth * 0.62}, ${px + 24} ${py + depth * 0.86}
       C ${px + 12} ${py + depth * 0.6}, ${px + 3} ${py + depth * 0.34}, ${px} ${py} Z"
-      fill="${finFill}" opacity="0.95" stroke="${finEdge}" stroke-width="1.2"/>`;
-    for (let i = 0; i < 4; i++) {
-      fins += `<path d="M ${px + 2} ${py + 2} L ${px + 13 + i * 3.4} ${py + depth * (0.5 + i * 0.1)}" stroke="${finEdge}" stroke-width="0.9" opacity="0.55"/>`;
+      fill="${finFill}" opacity="0.82" stroke="${finEdge}" stroke-width="1.2"/>`;
+    for (let i = 0; i < 7; i++) {
+      fins += `<path d="M ${px + 2} ${py + 2} L ${px + 11 + i * 2.1} ${py + depth * (0.44 + i * 0.065)}" stroke="${finEdge}" stroke-width="0.65" opacity="0.5"/>`;
     }
   }
 
@@ -242,16 +251,20 @@ export function fishArtSVG(sp, known = true, uid = '') {
   const eyeX = noseX + (sp.ray ? 30 : 17), eyeY = midY - depth * 0.3;
   let head = '';
   if (known) {
-    head += `<circle cx="${eyeX}" cy="${eyeY}" r="4.6" fill="#f6efdc"/>
-      <circle cx="${eyeX}" cy="${eyeY}" r="3.4" fill="${sp.legend ? '#7a4ae8' : '#8a6a2a'}"/>
-      <circle cx="${eyeX}" cy="${eyeY}" r="1.9" fill="#101418"/>
-      <circle cx="${eyeX - 1.2}" cy="${eyeY - 1.4}" r="1.05" fill="#ffffff"/>`;
+    head += `<ellipse cx="${eyeX}" cy="${eyeY - 3.4}" rx="5.2" ry="2.2" fill="${shade(c1, 0.6)}" opacity="0.5"/>
+      <circle cx="${eyeX}" cy="${eyeY}" r="3.7" fill="${sp.legend ? '#6a54a8' : '#7a6438'}"/>
+      <circle cx="${eyeX}" cy="${eyeY}" r="2.9" fill="${sp.legend ? '#4a3480' : '#54431f'}"/>
+      <circle cx="${eyeX}" cy="${eyeY}" r="1.85" fill="#0c1014"/>
+      <circle cx="${eyeX - 1}" cy="${eyeY - 1.25}" r="0.8" fill="#ffffff" opacity="0.95"/>
+      <circle cx="${eyeX}" cy="${eyeY}" r="3.7" fill="none" stroke="${shade(c1, 0.5)}" stroke-width="0.9" opacity="0.7"/>`;
   } else {
-    head += `<circle cx="${eyeX}" cy="${eyeY}" r="3.6" fill="#3d4a5c"/><circle cx="${eyeX}" cy="${eyeY}" r="1.7" fill="#121a24"/>`;
+    head += `<circle cx="${eyeX}" cy="${eyeY}" r="3.1" fill="#3d4a5c"/><circle cx="${eyeX}" cy="${eyeY}" r="1.6" fill="#121a24"/>`;
   }
   const gillX = noseX + 30;
-  head += `<path d="M ${gillX} ${midY - depth * 0.72} C ${gillX + 9} ${midY - depth * 0.3}, ${gillX + 9} ${midY + depth * 0.3}, ${gillX} ${midY + depth * 0.72}"
-    stroke="${known ? shade(c1, 0.55) : '#141c26'}" stroke-width="2.4" fill="none" opacity="0.75" stroke-linecap="round"/>`;
+  head += `<path d="M ${gillX} ${midY - depth * 0.74} C ${gillX + 10} ${midY - depth * 0.3}, ${gillX + 10} ${midY + depth * 0.3}, ${gillX} ${midY + depth * 0.74}"
+    stroke="${known ? shade(c1, 0.5) : '#141c26'}" stroke-width="2.6" fill="none" opacity="0.8" stroke-linecap="round"/>
+    <path d="M ${gillX + 4.5} ${midY - depth * 0.66} C ${gillX + 13} ${midY - depth * 0.26}, ${gillX + 13} ${midY + depth * 0.26}, ${gillX + 4.5} ${midY + depth * 0.66}"
+    stroke="${known ? 'rgba(255,255,246,0.5)' : 'rgba(120,140,165,0.3)'}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
   // mouth: bass/grouper/deepjaw gape wide, others a neat seam
   const gape = ['bass', 'grouper', 'deepjaw', 'angler'].includes(sp.id);
   head += gape
@@ -306,10 +319,12 @@ export function fishArtSVG(sp, known = true, uid = '') {
   return `<svg class="fishArt" viewBox="0 0 200 104" role="img" aria-label="${known ? sp.name : 'Undiscovered species'}">
     <defs>
       <linearGradient id="${id}-body" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="${shade(c1, 0.82)}"/>
-        <stop offset="0.42" stop-color="${c1}"/>
-        <stop offset="0.68" stop-color="${c2}"/>
-        <stop offset="1" stop-color="${c3}"/>
+        <stop offset="0" stop-color="${mute(rawCols[0], 0.45)}"/>
+        <stop offset="0.3" stop-color="${c1}"/>
+        <stop offset="0.52" stop-color="${c2}"/>
+        <stop offset="0.74" stop-color="${c3}"/>
+        <stop offset="0.92" stop-color="#ece8da"/>
+        <stop offset="1" stop-color="#dcd8c8"/>
       </linearGradient>
       <linearGradient id="${id}-dark" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#39465a"/><stop offset="0.55" stop-color="#27313f"/><stop offset="1" stop-color="#1a222e"/>
@@ -322,7 +337,10 @@ export function fishArtSVG(sp, known = true, uid = '') {
     <path d="${bodyPath}" fill="${bodyFill}" stroke="${known ? shade(c1, 0.55) : '#10161f'}" stroke-width="1.6"/>
     <g clip-path="url(#${id}-clip)">
       ${pattern}
-      <ellipse cx="88" cy="${midY - depth * 0.62}" rx="72" ry="${depth * 0.42}" fill="#ffffff" opacity="${known ? 0.2 : 0.05}"/>
+      <ellipse cx="88" cy="${midY - depth * 0.6}" rx="74" ry="${depth * 0.4}" fill="#ffffff" opacity="${known ? 0.17 : 0.05}"/>
+      <ellipse cx="92" cy="${midY + depth * 0.86}" rx="68" ry="${depth * 0.34}" fill="#1c2c34" opacity="${known ? 0.2 : 0.1}"/>
+      <path d="M ${noseX + 18} ${midY - depth * 0.34} C 66 ${midY - depth * 0.52}, 120 ${midY - depth * 0.4}, ${tailX - 4} ${midY - depth * 0.2}"
+        stroke="rgba(255,255,250,0.4)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="${known ? 0.55 : 0.15}"/>
       <path d="M ${noseX + 24} ${midY + 1} C 70 ${midY - 3}, 118 ${midY + 4}, ${tailX - 2} ${midY}"
         stroke="${known ? 'rgba(255,246,214,0.55)' : 'rgba(120,140,165,0.35)'}" stroke-width="1.7" fill="none"/>
     </g>

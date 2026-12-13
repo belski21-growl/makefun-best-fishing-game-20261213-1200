@@ -122,13 +122,13 @@ export function buildSky(scene) {
   const sky = new THREE.Mesh(geo, material); scene.add(sky);
   // soft clouds
   const clouds = new THREE.Group();
-  const cm = new THREE.MeshStandardMaterial({ color: 0xffe9d8, roughness: 1, transparent: true, opacity: 0.75, emissive: 0x8a5a48, emissiveIntensity: 0.18 });
+  const cm = new THREE.MeshStandardMaterial({ color: 0xfdf3e6, roughness: 1, transparent: true, opacity: 0.58, emissive: 0x9a6a52, emissiveIntensity: 0.14, flatShading: true });
   for (let i = 0; i < 22; i++) {
     const cloud = new THREE.Group();
     for (let j = 0; j < 4; j++) {
       const puff = new THREE.Mesh(new THREE.SphereGeometry(4 + Math.random() * 6, 10, 8), cm);
       puff.position.set(j * 5 - 10 + Math.random() * 3, Math.random() * 2, Math.random() * 4);
-      puff.scale.y = 0.42; cloud.add(puff);
+      puff.scale.set(1.5, 0.34, 1); cloud.add(puff);
     }
     cloud.position.set(-220 + Math.random() * 440, 62 + Math.random() * 45, -240 + Math.random() * 160);
     clouds.add(cloud);
@@ -162,11 +162,12 @@ export function buildWater(region) {
         float h0=fbm(p*0.42+vec2(time*0.16,time*0.1));
         float hx=fbm((p+vec2(e,0.0))*0.42+vec2(time*0.16,time*0.1));
         float hz=fbm((p+vec2(0.0,e))*0.42+vec2(time*0.16,time*0.1));
-        float fine=fbm(p*2.6-vec2(time*0.35,time*0.22));
+        float fine=fbm(p*3.4-vec2(time*0.35,time*0.22))*0.7+fbm(p*7.5+vec2(time*0.5,-time*0.3))*0.3;
         vec3 n=normalize(vec3((h0-hx)*1.9+(fine-0.5)*0.24,1.0,(h0-hz)*1.9+(fine-0.5)*0.24));
         vec3 viewDir=normalize(cameraPosition-vW);
         float fresnel=pow(1.0-max(dot(viewDir,n),0.0),3.0);
         vec3 c=mix(shallow,deep,smoothstep(5.0,120.0,dist));
+        c=mix(c,vec3(dot(c,vec3(0.333))),0.16); // muted natural saturation
         // depth tint bands and drifting current streaks
         c*=0.92+0.16*fbm(p*0.09+vec2(time*0.02,0.0));
         c+=vec3(0.02,0.05,0.05)*smoothstep(0.55,0.85,fine);
@@ -191,7 +192,7 @@ export function buildWater(region) {
           dockFoam+=smoothstep(1.15,0.25,length(p-post));
           dockFoam+=smoothstep(1.15,0.25,length(p-vec2(-post.x,post.y)));
         }
-        float foam=clamp(crest*0.5+shore*0.55+dockFoam*0.34*smoothstep(0.35,0.8,fine),0.0,0.85);
+        float foam=clamp(crest*0.45+shore*(0.4+0.3*sin(time*1.4+vW.x*0.22))+dockFoam*0.36*smoothstep(0.35,0.8,fine),0.0,0.85);
         float horizon=smoothstep(70.0,240.0,dist);
         c=mix(c,vec3(0.62,0.8,0.86),horizon*0.42);
         c+=vec3(1.0,0.76,0.46)*glitter+vec3(0.94,0.98,0.98)*foam;
@@ -244,13 +245,13 @@ function tree(x, z, s, pine = true, dead = false) {
   } else if (pine) {
     const greens = [0x1c452c, 0x245434, 0x2e653e, 0x3a7a4a, 0x4c8f57, 0x63a866];
     const tone = Math.floor(Math.random() * 3);
-    const layers = 6;
+    const layers = 8;
     for (let i = 0; i < layers; i++) {
       const f = i / (layers - 1);
       const cone = new THREE.Mesh(
-        jitterCone((2.35 - f * 1.75) * s, 2.1 * s, 11, 0.34, 500 + i * 37 + Math.floor(x * 10)),
+        jitterCone((2.4 - f * 1.85) * s, 1.75 * s, 12, 0.42, 500 + i * 37 + Math.floor(x * 10)),
         leafMat(greens[Math.min(5, tone + Math.floor(f * 3))]));
-      cone.position.y = (2.75 + i * 0.92) * s;
+      cone.position.y = (2.7 + i * 0.78) * s;
       cone.position.x = lean * i * 0.5 * s;
       cone.castShadow = true; g.add(cone);
       // drooping branch tips around the lower skirts
@@ -284,24 +285,28 @@ function tree(x, z, s, pine = true, dead = false) {
 // dense distant forest as instanced pines: hundreds of trees, two draw calls
 function instancedForest(spots, tint = 0x2c5f3a) {
   const group = new THREE.Group();
-  const trunkGeo = new THREE.CylinderGeometry(0.16, 0.34, 3.2, 6);
-  const canopyGeo = jitterCone(2.15, 6.4, 9, 0.3, 909);
+  const trunkGeo = new THREE.CylinderGeometry(0.15, 0.36, 3.4, 6);
+  const layerGeos = [jitterCone(2.3, 3.4, 9, 0.36, 909), jitterCone(1.75, 3.1, 9, 0.36, 917),
+    jitterCone(1.15, 2.9, 8, 0.4, 923)];
   const trunks = new THREE.InstancedMesh(trunkGeo, barkMat(), spots.length);
-  const canopies = new THREE.InstancedMesh(canopyGeo,
-    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), spots.length);
+  const leafM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true });
+  const layers = layerGeos.map(geo => new THREE.InstancedMesh(geo, leafM, spots.length));
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   const base = new THREE.Color(tint), col = new THREE.Color();
   spots.forEach(([x, y, z, s], i) => {
-    e.set(0, (i * 2.399) % 6.28, 0); q.setFromEuler(e);
-    m.compose(new THREE.Vector3(x, y + 1.6 * s, z), q, new THREE.Vector3(s, s, s));
+    e.set((i % 5 - 2) * 0.012, (i * 2.399) % 6.28, (i % 7 - 3) * 0.01); q.setFromEuler(e);
+    m.compose(new THREE.Vector3(x, y + 1.7 * s, z), q, new THREE.Vector3(s, s, s));
     trunks.setMatrixAt(i, m);
-    m.compose(new THREE.Vector3(x, y + 5.6 * s, z), q, new THREE.Vector3(s, s * (0.92 + (i % 5) * 0.07), s));
-    canopies.setMatrixAt(i, m);
-    col.copy(base).offsetHSL((i % 7 - 3) * 0.008, 0, (i % 9 - 4) * 0.016);
-    canopies.setColorAt(i, col);
+    const heights = [3.9, 5.7, 7.4], widths = [1, 0.94, 0.88];
+    layers.forEach((layer, li) => {
+      m.compose(new THREE.Vector3(x, y + heights[li] * s, z), q,
+        new THREE.Vector3(s * widths[li], s * (0.95 + (i % 5) * 0.06), s * widths[li]));
+      layer.setMatrixAt(i, m);
+      col.copy(base).offsetHSL((i % 7 - 3) * 0.008, 0, (i % 9 - 4) * 0.016 + li * 0.022);
+      layer.setColorAt(i, col);
+    });
   });
-  canopies.castShadow = false;
-  group.add(trunks, canopies);
+  group.add(trunks, ...layers);
   return group;
 }
 function forestBand(count, x0, x1, z0, z1, y = 0, s0 = 0.8, s1 = 1.7) {
@@ -329,59 +334,71 @@ function rock(x, z, s, color = 0xaebac2) {
   m.position.set(x, s * 0.32, z); m.scale.y = 0.72; m.rotation.set(Math.random(), Math.random() * 3, Math.random());
   m.castShadow = m.receiveShadow = true; return m;
 }
-// displaced ridge with vertex colors: forest skirt, rock faces, snow by height and slope
-function ridgeGeometry(radius, height, seed, snowLine) {
-  const geo = new THREE.ConeGeometry(radius, height, 56, 14, true);
-  const rnd = seeded(seed);
+// mountain range: a displaced ridge grid with ridged-noise spurs and
+// gullies, vertex-colored forest / rock / snow zones. Reads as a range
+// with a skyline, never as a cone.
+function ridgeNoise(x, z, seed) {
+  const n = (a, b) => {
+    const v = Math.sin(a * 127.1 + b * 311.7 + seed * 17.3) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const smooth = (x, z) => {
+    const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi;
+    const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
+    return n(xi, zi) * (1 - u) * (1 - v) + n(xi + 1, zi) * u * (1 - v) +
+      n(xi, zi + 1) * (1 - u) * v + n(xi + 1, zi + 1) * u * v;
+  };
+  let amp = 0.55, f = 1, sum = 0, norm = 0;
+  for (let o = 0; o < 4; o++) {
+    const r = 1 - Math.abs(smooth(x * f, z * f) * 2 - 1); // ridged
+    sum += r * r * amp; norm += amp; amp *= 0.5; f *= 2.13;
+  }
+  return sum / norm;
+}
+function mountain(x, z, s, snow = true) {
+  const W = 190 * s, D = 95 * s, H = 58 * s;
+  const segX = 64, segZ = 26;
+  const geo = new THREE.PlaneGeometry(W, D, segX, segZ);
+  geo.rotateX(-Math.PI / 2);
+  const seed = Math.abs(Math.floor(x * 3 + z)) % 97;
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
-  const cForest = new THREE.Color(0x2e5a40), cForest2 = new THREE.Color(0x47784e);
-  const cRock = new THREE.Color(0x5d7488), cRockDark = new THREE.Color(0x3e5468);
-  const cSnow = new THREE.Color(0xf4f9ff), c = new THREE.Color();
-  // per-angle ridge noise so spurs and gullies run down the face
-  const spur = Array.from({ length: 64 }, () => 0.72 + rnd() * 0.62);
+  const cForest = new THREE.Color(0x2c563c), cForest2 = new THREE.Color(0x4a7d50);
+  const cRock = new THREE.Color(0x66798c), cRockDark = new THREE.Color(0x42566a);
+  const cSnow = new THREE.Color(0xf2f7fc), c = new THREE.Color();
+  const heights = new Float32Array(pos.count);
   for (let i = 0; i < pos.count; i++) {
-    const px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i);
-    const hFrac = py / height + 0.5; // 0 base, 1 summit
-    const ang = Math.atan2(pz, px);
-    const ai = ((Math.floor((ang + Math.PI) / (Math.PI * 2) * 64) % 64) + 64) % 64;
-    const ridgeN = spur[ai] * 0.65 + spur[(ai + 1) % 64] * 0.35;
-    const radial = 1 + (ridgeN - 1) * (1 - hFrac) * 0.85 + Math.sin(ang * 9 + seed) * 0.05 * (1 - hFrac);
-    pos.setX(i, px * radial);
-    pos.setZ(i, pz * radial);
-    pos.setY(i, py + Math.sin(ang * 13 + hFrac * 9 + seed) * height * 0.012 * (1 - hFrac));
-    // color zones with noisy boundaries
-    const n = Math.sin(ang * 17 + hFrac * 22 + seed) * 0.5 + Math.sin(ang * 5 - hFrac * 8) * 0.5;
-    if (hFrac > snowLine + n * 0.055) c.copy(cSnow).offsetHSL(0, 0, n * 0.03);
-    else if (hFrac > 0.34 + n * 0.07) c.copy(cRock).lerp(cRockDark, clamp01(ridgeN - 0.72) * 0.9 + n * 0.18);
-    else c.copy(cForest).lerp(cForest2, 0.5 + n * 0.5);
-    // warm sun kiss on west faces
-    const sunFace = Math.max(0, Math.cos(ang - 2.4));
-    c.offsetHSL(0.01 * sunFace, 0.03 * sunFace, 0.035 * sunFace * hFrac);
+    const px = pos.getX(i), pz = pos.getZ(i);
+    const u = px / W + 0.5, v = pz / D + 0.5; // v: 0 far crest side, 1 near shore
+    // skyline envelope: several summits along the range, falling to shore
+    const summits = 0.55 + 0.45 * Math.sin(u * 9.4 + seed) * Math.sin(u * 3.1 + seed * 2.2);
+    const crest = Math.exp(-Math.pow((v - 0.3) / 0.34, 2));
+    const shoreFall = Math.pow(1 - v, 1.35);
+    const n = ridgeNoise(u * 7 + seed, v * 4.2, seed);
+    const h = H * summits * crest * shoreFall * (0.42 + n * 0.95);
+    heights[i] = h;
+    pos.setY(i, h - 2.5 * s);
+  }
+  geo.computeVertexNormals();
+  const nor = geo.attributes.normal;
+  for (let i = 0; i < pos.count; i++) {
+    const hFrac = heights[i] / H;
+    const slope = 1 - Math.abs(nor.getY(i));
+    const n = ridgeNoise(pos.getX(i) * 0.05, pos.getZ(i) * 0.05, seed + 9);
+    if (snow && hFrac > 0.52 + n * 0.1 && slope < 0.55) c.copy(cSnow).offsetHSL(0, 0, (n - 0.5) * 0.05);
+    else if (hFrac > 0.3 || slope > 0.42) c.copy(cRock).lerp(cRockDark, Math.min(1, slope * 1.3 + n * 0.35));
+    else c.copy(cForest).lerp(cForest2, n);
+    const sunFace = Math.max(0, -nor.getX(i) * 0.7 + nor.getZ(i) * 0.4);
+    c.offsetHSL(0.012 * sunFace, 0.04 * sunFace, 0.045 * sunFace * Math.min(1, hFrac + 0.3));
     colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  return geo;
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    map: rockTexture(), vertexColors: true, roughness: 1, flatShading: true }));
+  mesh.position.set(x, 0, z);
+  return mesh;
 }
 const clamp01 = v => Math.max(0, Math.min(1, v));
-function mountain(x, z, s, snow = true) {
-  const g = new THREE.Group();
-  const peakMat = new THREE.MeshStandardMaterial({ map: rockTexture(), vertexColors: true, roughness: 1, flatShading: true });
-  const seed = Math.floor(Math.abs(x) * 7 + Math.abs(z));
-  const peak = new THREE.Mesh(ridgeGeometry(46 * s, 52 * s, seed, snow ? 0.68 : 1.2), peakMat);
-  peak.position.y = 22 * s; g.add(peak);
-  for (const [ox, oz, os] of [[-30, 10, 0.64], [29, 8, 0.57], [10, 20, 0.44], [-15, 22, 0.4], [42, 22, 0.36]]) {
-    const ridge = new THREE.Mesh(ridgeGeometry(46 * s * os, 52 * s * os, seed + Math.floor(ox), snow ? 0.72 : 1.2), peakMat);
-    ridge.position.set(ox * s, 22 * s * os, oz * s); ridge.rotation.y = ox * 0.37; g.add(ridge);
-  }
-  // forested foothill apron
-  const foothill = new THREE.Mesh(ridgeGeometry(66 * s, 15 * s, seed + 5, 1.2),
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }));
-  foothill.position.y = 3.2 * s; g.add(foothill);
-  g.position.set(x, 0, z); g.rotation.y = (seed % 10) * 0.31;
-  return g;
-}
 
 export function buildRegion(region) {
   const g = new THREE.Group();
@@ -448,7 +465,11 @@ export function buildRegion(region) {
   g.add(dock);
   // boat
   const boat = new THREE.Group();
-  const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.55, 4.6, 8, 1), wood);
+  const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.55, 4.6, 10, 1), wood);
+  const gunwale = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.09, 8, 22), woodDark);
+  gunwale.rotation.x = Math.PI / 2; gunwale.scale.set(1, 2.05, 1); gunwale.position.y = 0.95; boat.add(gunwale);
+  const oar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 3.1, 7), wood);
+  oar.position.set(0.5, 1.05, 0.4); oar.rotation.set(0.4, 0, 1.15); boat.add(oar);
   hull.rotation.x = Math.PI / 2; hull.scale.set(1, 1, 0.55); hull.position.y = 0.42; boat.add(hull);
   const bench = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.14, 0.6), wood); bench.position.y = 0.82; boat.add(bench);
   boat.position.set(-8.5, 0.1, -6); boat.rotation.y = 0.5; g.add(boat);
@@ -460,7 +481,7 @@ export function buildRegion(region) {
 
   const R = region.id;
   if (R === 'emerald') {
-    g.add(mountain(-130, -265, 1.9), mountain(-45, -290, 2.4), mountain(55, -280, 2.1), mountain(150, -260, 1.7));
+    g.add(mountain(-95, -252, 1.55), mountain(105, -262, 1.75), mountain(0, -300, 2.15));
     for (let i = 0; i < 40; i++) {
       const side = i % 2 ? 1 : -1;
       g.add(tree(side * (17 + Math.random() * 66), 16 - Math.random() * 32, 0.8 + Math.random() * 1.45, Math.random() > 0.16));
@@ -476,6 +497,14 @@ export function buildRegion(region) {
     // cabin with warm windows
     const cabin = new THREE.Group();
     const walls = new THREE.Mesh(new THREE.BoxGeometry(9, 5, 7), wood); walls.position.y = 2.5; walls.castShadow = true; cabin.add(walls);
+    for (let li = 0; li < 7; li++) { // horizontal log courses on the lake face
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 9.2, 9), woodDark);
+      log.rotation.z = Math.PI / 2; log.position.set(0, 0.55 + li * 0.68, 3.55); cabin.add(log);
+    }
+    for (const fx of [-4.6, 4.6]) {
+      const cornerPost = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 5.4, 9), woodDark);
+      cornerPost.position.set(fx, 2.6, 3.5); cabin.add(cornerPost);
+    }
     const roof = new THREE.Mesh(new THREE.ConeGeometry(7.4, 3.6, 4), mat(0x5a4030, 1));
     roof.position.y = 6.8; roof.rotation.y = Math.PI / 4; roof.scale.z = 0.78; cabin.add(roof);
     for (const wx of [-2.4, 2.4]) {
@@ -491,7 +520,7 @@ export function buildRegion(region) {
     door.position.set(0, 1.9, 3.56); cabin.add(door);
     cabin.position.set(-21, 0.8, 19); cabin.rotation.y = 0.42; cabin.scale.setScalar(1.12); g.add(cabin);
   } else if (R === 'coral') {
-    g.add(mountain(-110, -190, 1.1, false), mountain(105, -185, 1.2, false));
+    g.add(mountain(-85, -218, 1.05, false), mountain(95, -226, 1.15, false));
     for (let i = 0; i < 30; i++) {
       const side = i % 2 ? 1 : -1;
       g.add(palm(side * (14 + Math.random() * 60), 14 - Math.random() * 26, 0.9 + Math.random() * 0.9));
@@ -543,7 +572,7 @@ export function buildRegion(region) {
     beacon.position.y = 16.4; light.add(beacon);
     light.position.set(34, 0.8, -96); g.add(light);
   } else if (R === 'marsh') {
-    g.add(mountain(-90, -195, 1.2, false), mountain(90, -190, 1.1, false));
+    g.add(mountain(-80, -222, 1.1, false), mountain(90, -230, 1.2, false));
     for (let i = 0; i < 44; i++) {
       const side = i % 2 ? 1 : -1;
       g.add(tree(side * (14 + Math.random() * 66), 15 - Math.random() * 30, 0.9 + Math.random(), false, Math.random() > 0.45));
@@ -573,7 +602,7 @@ export function buildRegion(region) {
       crystal.position.set(side * (18 + Math.random() * 85), 2.5, 12 - Math.random() * 120);
       crystal.rotation.z = (Math.random() - 0.5) * 0.35; g.add(crystal);
     }
-    g.add(mountain(-80, -200, 1.6, false), mountain(30, -215, 2, false), mountain(120, -195, 1.4, false));
+    g.add(mountain(-70, -238, 1.45, false), mountain(85, -252, 1.7, false));
     g.add(instancedForest(forestBand(220, -175, 175, -138, -100, 2.6, 0.95, 1.8), 0x1e3a4e));
     // bioluminescent shore plants: glowing bulbs on dark stalks
     for (let i = 0; i < 64; i++) {
@@ -659,12 +688,12 @@ export function buildCharacter() {
   const vest = new THREE.MeshStandardMaterial({ map: fabricTexture('#9a865c', '#77643f'), roughness: 0.96 });
   const pants = new THREE.MeshStandardMaterial({ map: fabricTexture('#4c4438', '#38312a'), roughness: 0.96 });
   const bootM = mat(0x3a2e22, 0.72), hairM = mat(0x2e2118, 0.88);
-  const hips = new THREE.Group(); hips.position.y = 1.02; g.add(hips);
+  const hips = new THREE.Group(); hips.position.y = 1.14; g.add(hips);
   const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), pants);
   pelvis.scale.set(1.05, 0.72, 0.8); hips.add(pelvis);
   const torso = new THREE.Group(); torso.position.y = 0.18; hips.add(torso);
-  const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.37, 0.52, 6, 12), jacket);
-  chest.position.y = 0.42; chest.scale.set(1.08, 1, 0.78); chest.castShadow = true; torso.add(chest);
+  const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.56, 6, 14), jacket);
+  chest.position.y = 0.44; chest.scale.set(1.12, 1, 0.74); chest.castShadow = true; torso.add(chest);
   const vestMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 0.34, 6, 12), vest);
   vestMesh.position.set(0, 0.36, -0.05); vestMesh.scale.set(1.1, 1, 0.82); torso.add(vestMesh);
   for (const px of [-0.2, 0.2]) {
@@ -683,6 +712,12 @@ export function buildCharacter() {
   zipper.position.set(0, 0.44, -0.42); torso.add(zipper);
   const collar = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.09, 8, 16), jacket);
   collar.position.y = 0.86; collar.rotation.x = Math.PI / 2 - 0.25; torso.add(collar);
+  const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.44, 0.3, 16), jacket);
+  hem.position.y = 0.08; hem.scale.z = 0.76; torso.add(hem);
+  for (const sx of [-1, 1]) {
+    const shoulderPad = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), jacket);
+    shoulderPad.position.set(sx * 0.44, 0.76, 0); shoulderPad.scale.set(1, 0.82, 1); torso.add(shoulderPad);
+  }
   // tackle pouch and lure box on the belt
   const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.36, 0.18), mat(0x6b5c3e, 0.95));
   pouch.position.set(0.42, -0.06, -0.1); torso.add(pouch);
@@ -705,21 +740,21 @@ export function buildCharacter() {
   // head, hair, cap
   const headG = new THREE.Group(); headG.position.y = 1.02; torso.add(headG);
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.24, 10), skin); neck.position.y = -0.05; headG.add(neck);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 18, 14), skin);
-  head.position.y = 0.26; head.scale.set(0.88, 1.06, 0.94); head.castShadow = true; headG.add(head);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.325, 18, 12, 0, Math.PI * 2, 0, 1.65), hairM);
-  hair.position.set(0, 0.3, 0.03); hair.scale.set(0.9, 1.04, 0.96); headG.add(hair);
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.345, 18, 10, 0, Math.PI * 2, 0, 1.25), mat(0x35506b, 0.9));
-  cap.position.y = 0.36; cap.scale.set(0.92, 0.95, 0.98); headG.add(cap);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.265, 22, 18), skin);
+  head.position.y = 0.24; head.scale.set(0.86, 1.12, 0.92); head.castShadow = true; headG.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.278, 22, 14, 0, Math.PI * 2, 0, 1.65), hairM);
+  hair.position.set(0, 0.28, 0.03); hair.scale.set(0.88, 1.1, 0.94); headG.add(hair);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.295, 22, 12, 0, Math.PI * 2, 0, 1.25), mat(0x35506b, 0.9));
+  cap.position.y = 0.33; cap.scale.set(0.9, 0.98, 0.96); headG.add(cap);
   const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.05, 14, 1, false, -0.9, 1.8), mat(0x35506b, 0.9));
-  brim.position.set(0, 0.42, -0.3); brim.rotation.x = 0.12; headG.add(brim);
+  brim.position.set(0, 0.39, -0.26); brim.scale.setScalar(0.88); brim.rotation.x = 0.12; headG.add(brim);
   for (const ex of [-0.11, 0.11]) {
     const white = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), mat(0xf6f2ea, 0.35));
-    white.position.set(ex, 0.28, -0.265); white.scale.set(1, 1.15, 0.55); headG.add(white);
+    white.position.set(ex * 0.92, 0.26, -0.228); white.scale.set(0.8, 0.95, 0.5); white.scale.set(1, 1.15, 0.55); headG.add(white);
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), mat(0x241610, 0.3));
-    eye.position.set(ex, 0.28, -0.29); headG.add(eye);
+    eye.position.set(ex * 0.92, 0.26, -0.248); eye.scale.setScalar(0.82); headG.add(eye);
     const brow = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.028, 0.03), hairM);
-    brow.position.set(ex, 0.375, -0.27); brow.rotation.z = ex < 0 ? 0.12 : -0.12; headG.add(brow);
+    brow.position.set(ex * 0.92, 0.345, -0.232); brow.scale.setScalar(0.88); brow.rotation.z = ex < 0 ? 0.12 : -0.12; headG.add(brow);
     const ear = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), skin);
     ear.position.set(ex * 2.55, 0.24, 0.01); ear.scale.set(0.45, 1, 0.7); headG.add(ear);
     // hair tufts escaping under the cap
@@ -727,16 +762,16 @@ export function buildCharacter() {
     tuft.position.set(ex * 2.1, 0.34, 0.1); tuft.rotation.z = ex < 0 ? 0.35 : -0.35; headG.add(tuft);
   }
   const nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), skin);
-  nose.position.set(0, 0.2, -0.3); nose.scale.set(0.85, 1.15, 1); headG.add(nose);
+  nose.position.set(0, 0.18, -0.255); nose.scale.set(0.72, 1, 0.85); nose.scale.set(0.85, 1.15, 1); headG.add(nose);
   const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.016, 6, 12, Math.PI * 0.8), mat(0x9a5a48, 0.6));
-  mouth.position.set(0, 0.1, -0.285); mouth.rotation.z = Math.PI + Math.PI * 0.1; headG.add(mouth);
+  mouth.position.set(0, 0.085, -0.242); mouth.scale.setScalar(0.85); mouth.rotation.z = Math.PI + Math.PI * 0.1; headG.add(mouth);
   for (const cx of [-0.17, 0.17]) { // sun-kissed cheeks
     const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8),
       new THREE.MeshStandardMaterial({ color: 0xd88a6a, roughness: 0.8, transparent: true, opacity: 0.55 }));
-    cheek.position.set(cx, 0.16, -0.24); cheek.scale.set(1, 0.7, 0.4); headG.add(cheek);
+    cheek.position.set(cx * 0.88, 0.14, -0.205); cheek.scale.set(0.85, 0.6, 0.35); cheek.scale.set(1, 0.7, 0.4); headG.add(cheek);
   }
   const capBadge = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.025, 12), mat(0xd8b36b, 0.45));
-  capBadge.rotation.x = Math.PI / 2 - 0.35; capBadge.position.set(0, 0.52, -0.3); headG.add(capBadge);
+  capBadge.rotation.x = Math.PI / 2 - 0.35; capBadge.position.set(0, 0.47, -0.255); capBadge.scale.setScalar(0.85); headG.add(capBadge);
   const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.11, 10, 18), mat(0xb85c48, 0.95));
   scarf.position.y = -0.12; scarf.rotation.x = Math.PI / 2 - 0.18; headG.add(scarf);
   const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.55, 0.07), mat(0xa8503e, 0.95));
@@ -744,10 +779,10 @@ export function buildCharacter() {
   // arms: shoulder pivots, upper arm, elbow, forearm, hand
   function arm(side) {
     const shoulder = new THREE.Group(); shoulder.position.set(side * 0.46, 0.72, 0); torso.add(shoulder);
-    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.34, 5, 10), jacket);
+    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.125, 0.38, 5, 12), jacket);
     upper.position.y = -0.26; upper.castShadow = true; shoulder.add(upper);
     const elbow = new THREE.Group(); elbow.position.y = -0.52; shoulder.add(elbow);
-    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.3, 5, 10), mat(0x5d7a52, 0.9));
+    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.34, 5, 12), mat(0x5d7a52, 0.9));
     fore.position.y = -0.24; elbow.add(fore);
     const glove = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), mat(0x2e2a24, 0.85));
     glove.position.y = -0.52; glove.scale.set(0.9, 1.15, 0.9); elbow.add(glove);
@@ -764,19 +799,19 @@ export function buildCharacter() {
   }
   function leg(side) {
     const hip = new THREE.Group(); hip.position.set(side * 0.2, -0.08, 0); hips.add(hip);
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.36, 5, 10), pants);
-    thigh.position.y = -0.3; thigh.castShadow = true; hip.add(thigh);
-    const knee = new THREE.Group(); knee.position.y = -0.6; hip.add(knee);
-    const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.135, 0.32, 5, 10), pants);
-    shin.position.y = -0.26; knee.add(shin);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.155, 0.44, 5, 12), pants);
+    thigh.position.y = -0.27; thigh.castShadow = true; hip.add(thigh);
+    const knee = new THREE.Group(); knee.position.y = -0.52; hip.add(knee);
+    const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.38, 5, 12), pants);
+    shin.position.y = -0.23; knee.add(shin);
     const boot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.44), bootM);
-    boot.position.set(0, -0.56, -0.08); knee.add(boot);
+    boot.position.set(0, -0.43, -0.08); knee.add(boot);
     const toe = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), bootM);
-    toe.position.set(0, -0.58, -0.3); toe.scale.set(0.92, 0.62, 1); knee.add(toe);
+    toe.position.set(0, -0.45, -0.3); toe.scale.set(0.92, 0.62, 1); knee.add(toe);
     const sole = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.07, 0.52), mat(0x241a12, 0.95));
-    sole.position.set(0, -0.66, -0.1); knee.add(sole);
+    sole.position.set(0, -0.515, -0.1); knee.add(sole);
     const bootTop = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.24, 10), mat(0x4a3826, 0.8));
-    bootTop.position.y = -0.4; knee.add(bootTop);
+    bootTop.position.y = -0.3; knee.add(bootTop);
     const kneePad = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), mat(0x3e382e, 0.9));
     kneePad.position.set(0, -0.02, -0.13); kneePad.scale.set(1, 1.1, 0.55); knee.add(kneePad);
     return { hip, knee };
@@ -786,229 +821,355 @@ export function buildCharacter() {
   return g;
 }
 
+// Natural countershaded skin: dark olive/slate back fading through the
+// flank tone to a pale belly, fine overlapping scales, species markings
+// muted toward real fish colors instead of flat cartoon fills.
+function mute(hexStr, amt = 0.34) {
+  const n = parseInt(hexStr.slice(1), 16);
+  const grey = ((n >> 16 & 255) * 0.35 + (n >> 8 & 255) * 0.45 + (n & 255) * 0.2);
+  const mix = v => Math.round(v + (grey - v) * amt);
+  return `rgb(${mix(n >> 16 & 255)},${mix(n >> 8 & 255)},${mix(n & 255)})`;
+}
 function fishSkin(species) {
-  const [c1, c2, c3] = species.colors.map(c => '#' + c.toString(16).padStart(6, '0'));
+  const raw = species.colors.map(c => '#' + c.toString(16).padStart(6, '0'));
+  const [c1, c2, c3] = raw.map(c => mute(c, species.legend ? 0.14 : 0.36));
   return canvasTexture((g, w, h) => {
+    const rnd = seeded(species.id.length * 977 + 13);
+    // vertical countershading gradient (texture v runs back -> belly)
     const grad = g.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, c1); grad.addColorStop(0.55, c2); grad.addColorStop(1, c3);
+    grad.addColorStop(0, mute(raw[0], 0.42));
+    grad.addColorStop(0.34, c1);
+    grad.addColorStop(0.58, c2);
+    grad.addColorStop(0.82, c3);
+    grad.addColorStop(1, '#e9e6d8');
     g.fillStyle = grad; g.fillRect(0, 0, w, h);
-    const P = species.pattern;
-    if (P === 'speckle' || P === 'spots') {
-      for (let i = 0; i < 260; i++) {
-        g.fillStyle = i % 3 ? 'rgba(30,40,30,0.55)' : 'rgba(255,255,255,0.5)';
-        g.beginPath(); g.arc(Math.random() * w, Math.random() * h * 0.75, 1.5 + Math.random() * 3.5, 0, 7); g.fill();
+    // soft mottling so no area reads as one flat fill
+    for (let i = 0; i < 240; i++) {
+      const x = rnd() * w, y = rnd() * h, r = 6 + rnd() * 26;
+      const rg = g.createRadialGradient(x, y, 0, x, y, r);
+      const dark = rnd() > 0.5;
+      rg.addColorStop(0, dark ? 'rgba(24,34,30,0.13)' : 'rgba(255,252,238,0.12)');
+      rg.addColorStop(1, 'transparent');
+      g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    }
+    const P = species.pattern, id = species.id;
+    const speck = (n, col, rMax, yMax, op) => {
+      for (let i = 0; i < n; i++) {
+        g.fillStyle = col; g.globalAlpha = op * (0.5 + rnd() * 0.5);
+        g.beginPath();
+        g.ellipse(rnd() * w, rnd() * h * yMax, 1 + rnd() * rMax, 0.8 + rnd() * rMax * 0.8, rnd() * 3, 0, 7);
+        g.fill();
       }
-    } else if (P === 'stripe') {
-      g.fillStyle = 'rgba(25,45,30,0.65)'; g.fillRect(0, h * 0.42, w, h * 0.16);
-      g.fillStyle = 'rgba(255,255,240,0.35)'; g.fillRect(0, h * 0.6, w, h * 0.07);
-    } else if (P === 'bands') {
-      g.fillStyle = '#ffffff';
-      for (const x of [0.18, 0.48, 0.78]) g.fillRect(w * x, 0, w * 0.13, h);
-      g.fillStyle = 'rgba(20,20,20,0.8)';
-      for (const x of [0.155, 0.455, 0.755]) g.fillRect(w * x, 0, w * 0.025, h);
-    } else if (P === 'scales' || P === 'crystal') {
-      g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 1.6;
-      for (let y = 0; y < 9; y++) for (let x = 0; x < 14; x++) {
-        g.beginPath(); g.arc(x * 19 + (y % 2) * 9, y * 15, 11, 0.15, Math.PI - 0.15); g.stroke();
+      g.globalAlpha = 1;
+    };
+    if (P === 'speckle' || P === 'spots') { speck(420, '#26332a', 2.6, 0.78, 0.55); speck(120, '#f4f1e2', 1.8, 0.7, 0.4); }
+    if (P === 'stripe') {
+      g.fillStyle = 'rgba(30,48,34,0.55)'; g.fillRect(0, h * 0.44, w, h * 0.13);
+      g.fillStyle = 'rgba(255,255,244,0.28)'; g.fillRect(0, h * 0.59, w, h * 0.05);
+      speck(160, '#2c3e2a', 3.4, 0.5, 0.4);
+    }
+    if (P === 'bands') {
+      g.fillStyle = '#f6f2ea';
+      for (const x of [0.16, 0.47, 0.77]) g.fillRect(w * x, 0, w * 0.12, h);
+      g.fillStyle = 'rgba(22,22,28,0.85)';
+      for (const x of [0.135, 0.445, 0.745, 0.875]) g.fillRect(w * x, 0, w * 0.022, h);
+    }
+    if (P === 'glow') speck(90, '#cfeeff', 2.2, 1, 0.8);
+    if (id === 'trout') {
+      const band = g.createLinearGradient(0, h * 0.4, 0, h * 0.66);
+      band.addColorStop(0, 'rgba(214,120,140,0)'); band.addColorStop(0.5, 'rgba(206,110,132,0.55)');
+      band.addColorStop(1, 'rgba(214,120,140,0)');
+      g.fillStyle = band; g.fillRect(0, h * 0.4, w, h * 0.26);
+      speck(150, '#8a3a44', 1.7, 0.72, 0.6);
+    } else if (id === 'koi') {
+      for (const [x, y, rx, ry, col] of [[0.34, 0.36, 62, 34, 'rgba(150,124,196,0.75)'],
+        [0.66, 0.56, 54, 28, 'rgba(222,150,176,0.72)'], [0.12, 0.28, 20, 15, 'rgba(204,96,128,0.85)']]) {
+        g.fillStyle = col; g.beginPath(); g.ellipse(w * x, h * y, rx, ry, 0.35, 0, 7); g.fill();
       }
-    } else if (P === 'glow') {
-      for (let i = 0; i < 24; i++) {
-        g.fillStyle = `rgba(190,240,255,${0.35 + Math.random() * 0.6})`;
-        g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 0, 7); g.fill();
-      }
-    } else {
-      for (let i = 0; i < 40; i++) {
-        g.fillStyle = 'rgba(255,255,255,0.16)';
-        g.fillRect(0, Math.random() * h, w, 2 + Math.random() * 5);
+      speck(110, '#f4e2a8', 1.6, 1, 0.8);
+    } else if (id === 'tang') {
+      g.fillStyle = 'rgba(18,30,58,0.88)';
+      g.beginPath(); g.ellipse(w * 0.52, h * 0.4, 150, 42, -0.1, 0, 7); g.fill();
+      g.fillStyle = '#e8c83a'; g.fillRect(w * 0.9, 0, w * 0.1, h);
+    } else if (id === 'sailfish') {
+      g.fillStyle = 'rgba(150,204,232,0.4)';
+      for (let i = 0; i < 11; i++) g.fillRect(40 + i * 42, 0, 11, h * 0.7);
+      speck(140, '#d8f0fc', 1.6, 0.66, 0.7);
+    } else if (id === 'grouper') { speck(60, '#5c4030', 13, 1, 0.5); speck(200, '#e6dcc2', 2, 1, 0.75); }
+    else if (id === 'salmon') { speck(120, '#33424c', 2, 0.46, 0.75); }
+    else if (id === 'eel') { g.fillStyle = 'rgba(200,255,240,0.9)'; g.fillRect(0, h * 0.47, w, h * 0.06); }
+    else if (id === 'manta') speck(160, '#dfeaf4', 2.6, 1, 0.8);
+    else if (id === 'bass') speck(130, '#31462a', 4, 0.5, 0.45);
+    else if (id === 'catfish') { speck(150, '#33333c', 6, 1, 0.42); speck(90, '#a8a89c', 4, 1, 0.35); }
+    else if (id === 'barracuda') {
+      g.fillStyle = 'rgba(52,82,92,0.5)';
+      for (let i = 0; i < 10; i++) g.fillRect(50 + i * 46, 0, 16, h * 0.8);
+    }
+    // fine dense overlapping scales: dark lower edge, pale upper rim, tiny
+    // iridescent fleck. Small and tight so the flank reads wet and real.
+    if (!species.ray && !species.eel) {
+      const sx = 13, sy = 9, r = 8.5;
+      for (let y = 4, row = 0; y < h + sy; y += sy, row++) {
+        for (let x = -sx + (row % 2) * sx * 0.5; x < w + sx; x += sx) {
+          g.strokeStyle = 'rgba(18,28,30,0.34)'; g.lineWidth = 1.5;
+          g.beginPath(); g.arc(x, y, r, 0.25, Math.PI - 0.25); g.stroke();
+          g.strokeStyle = 'rgba(255,255,246,0.34)'; g.lineWidth = 1.1;
+          g.beginPath(); g.arc(x, y - 1.6, r, 0.35, Math.PI - 0.35); g.stroke();
+        }
       }
     }
-    // species signature markings, matching the journal illustrations
-    const id = species.id;
-    if (id === 'trout') { // rainbow band
-      g.fillStyle = 'rgba(232,106,146,0.72)'; g.fillRect(0, h * 0.46, w, h * 0.15);
-      g.fillStyle = 'rgba(242,176,74,0.8)'; g.fillRect(0, h * 0.52, w, h * 0.05);
-    } else if (id === 'koi') { // violet and rose patches on white silk
-      g.fillStyle = 'rgba(184,154,232,0.88)';
-      g.beginPath(); g.ellipse(w * 0.36, h * 0.4, 34, 20, 0.4, 0, 7); g.fill();
-      g.fillStyle = 'rgba(240,168,200,0.85)';
-      g.beginPath(); g.ellipse(w * 0.68, h * 0.58, 30, 17, -0.3, 0, 7); g.fill();
-      g.fillStyle = 'rgba(232,106,146,0.95)';
-      g.beginPath(); g.arc(w * 0.12, h * 0.3, 9, 0, 7); g.fill();
-    } else if (id === 'tang') { // black palette marking
-      g.fillStyle = 'rgba(16,28,58,0.92)';
-      g.beginPath(); g.ellipse(w * 0.52, h * 0.42, 74, 24, -0.12, 0, 7); g.fill();
-      g.fillStyle = '#f2d13c'; g.fillRect(w * 0.9, 0, w * 0.1, h);
-    } else if (id === 'sailfish') { // cobalt bars
-      g.fillStyle = 'rgba(159,212,238,0.5)';
-      for (let i = 0; i < 9; i++) g.fillRect(26 + i * 24, 0, 7, h * 0.72);
-    } else if (id === 'grouper') { // brown blotches
-      for (let i = 0; i < 26; i++) {
-        g.fillStyle = 'rgba(84,56,42,0.6)';
-        g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 12 + Math.random() * 16, 8 + Math.random() * 9, Math.random(), 0, 7); g.fill();
-      }
-    } else if (id === 'salmon') { // dark back + pink flush
-      g.fillStyle = 'rgba(93,125,140,0.8)'; g.fillRect(0, 0, w, h * 0.4);
-      g.fillStyle = 'rgba(232,160,168,0.45)'; g.fillRect(0, h * 0.52, w, h * 0.12);
-    } else if (id === 'eel') { // glowing flank stripe
-      g.fillStyle = 'rgba(200,255,240,0.95)'; g.fillRect(0, h * 0.47, w, h * 0.07);
-    } else if (id === 'manta') { // pale spots on dark wings
-      for (let i = 0; i < 70; i++) {
-        g.fillStyle = 'rgba(223,234,244,0.85)';
-        g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 1.6 + Math.random() * 3, 0, 7); g.fill();
-      }
-    } else if (id === 'bass') { // stronger lateral stripe + jaw shading
-      g.fillStyle = 'rgba(36,56,30,0.85)'; g.fillRect(0, h * 0.44, w, h * 0.13);
-      g.fillStyle = 'rgba(244,246,226,0.7)'; g.fillRect(0, h * 0.78, w, h * 0.22);
+    // lateral line: a row of tiny pores along the flank
+    g.fillStyle = 'rgba(28,38,40,0.5)';
+    for (let x = 8; x < w; x += 9) {
+      const y = h * 0.52 + Math.sin(x * 0.02) * 3;
+      g.beginPath(); g.arc(x, y, 1.15, 0, 7); g.fill();
     }
-    // scale arcs over every pattern plus a lateral line, so skin reads as fish up close
-    const rnd = seeded(species.id.length * 977);
-    g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 1.3;
-    for (let y = 0; y < 10; y++) for (let x = 0; x < 16; x++) {
-      g.beginPath(); g.arc(x * 17 + (y % 2) * 8, y * 14 + 4, 10, 0.2, Math.PI - 0.2); g.stroke();
+    // wet sheen streaks
+    for (let i = 0; i < 90; i++) {
+      g.fillStyle = `rgba(226,246,252,${0.08 + rnd() * 0.22})`;
+      g.fillRect(rnd() * w, rnd() * h * 0.8, 5 + rnd() * 16, 1.1);
     }
-    g.strokeStyle = 'rgba(20,30,34,0.35)';
-    for (let y = 0; y < 10; y++) for (let x = 0; x < 16; x++) {
-      g.beginPath(); g.arc(x * 17 + (y % 2) * 8, y * 14 + 6, 10, 0.2, Math.PI - 0.2); g.stroke();
+  }, 512, 256);
+}
+// translucent fin membrane with radiating rays, alpha fades to the edge
+function finTexture(colorHex) {
+  return canvasTexture((g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const grad = g.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, colorHex + 'e6'); grad.addColorStop(0.7, colorHex + '99');
+    grad.addColorStop(1, colorHex + '4d');
+    g.fillStyle = grad; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(30,40,44,0.42)'; g.lineWidth = 2;
+    for (let i = 0; i <= 14; i++) {
+      g.beginPath(); g.moveTo(0, h / 2);
+      g.quadraticCurveTo(w * 0.55, h / 2 + (i / 14 - 0.5) * h * 0.72, w, (i / 14) * h);
+      g.stroke();
     }
-    g.strokeStyle = 'rgba(255,246,214,0.5)'; g.lineWidth = 2.4;
-    g.beginPath(); g.moveTo(0, h * 0.52);
-    g.bezierCurveTo(w * 0.3, h * 0.46, w * 0.7, h * 0.58, w, h * 0.5); g.stroke();
-    for (let i = 0; i < 130; i++) { // iridescent flecks
-      g.fillStyle = `rgba(210,245,255,${0.12 + rnd() * 0.4})`;
-      g.fillRect(rnd() * w, rnd() * h, 2.4, 1.2);
+    g.strokeStyle = 'rgba(255,255,250,0.35)'; g.lineWidth = 1;
+    for (let i = 0; i <= 28; i++) {
+      g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, (i / 28) * h); g.stroke();
     }
-  }, 256, 128);
+  }, 256, 256);
+}
+// fusiform body: rings along the length, deep shoulders, narrow caudal
+// peduncle, rounded or pointed snout by species. Vertex colors deepen the
+// back and pale the belly on top of the skin texture.
+function fusiformGeometry(L, depthF, snoutF) {
+  const rings = 30, segs = 22;
+  const positions = [], normals = [], uvs = [], colors = [], index = [];
+  const profile = t => { // t: 0 tail peduncle -> 1 snout tip
+    const shoulder = Math.exp(-Math.pow((t - 0.68) / 0.34, 2));
+    const peduncle = 0.16 + 0.84 * Math.min(1, t / 0.3);
+    const snout = t > 0.86 ? Math.max(0.06, 1 - Math.pow((t - 0.86) / (0.14 * (1.6 - snoutF)), 2)) : 1;
+    return Math.max(0.05, (0.34 + shoulder * 0.78) * peduncle * snout);
+  };
+  for (let i = 0; i <= rings; i++) {
+    const t = i / rings;
+    const x = (t - 0.5) * L;
+    const prof = profile(t);
+    const ry = L * depthF * 0.62 * prof;
+    const rz = L * 0.155 * (0.35 + prof * 0.75);
+    const spineY = Math.sin(t * Math.PI) * L * depthF * 0.1; // arched back line
+    for (let j = 0; j <= segs; j++) {
+      const a = j / segs * Math.PI * 2;
+      const cy = Math.cos(a), sz = Math.sin(a);
+      // cross-section: taller than wide, flattened belly, keeled back
+      const y = cy * ry * (cy > 0 ? 1.06 : 0.88);
+      const z = sz * rz * (1 - Math.abs(cy) * 0.22);
+      positions.push(x, spineY + y, z);
+      normals.push(0, cy, sz);
+      uvs.push(t, 0.5 - cy * 0.5);
+      const shadeF = 0.62 + (0.5 - cy * 0.5) * 0.55; // dark back, pale belly
+      colors.push(shadeF, shadeF, shadeF * 1.02);
+    }
+  }
+  for (let i = 0; i < rings; i++) for (let j = 0; j < segs; j++) {
+    const a = i * (segs + 1) + j, b = a + segs + 1;
+    index.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 export function buildFish(species, scale = 1) {
   const [lenF, depthF, tailF, finF, snoutF] = species.body;
   const g = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({ map: fishSkin(species), roughness: 0.3, metalness: 0.34,
-    emissive: species.legend ? species.colors[1] : 0x000000, emissiveIntensity: species.legend ? 0.28 : 0 });
-  const finMat = new THREE.MeshStandardMaterial({ color: species.colors[1], roughness: 0.5, transparent: true, opacity: 0.88,
-    side: THREE.DoubleSide, emissive: species.legend ? species.colors[1] : 0x000000, emissiveIntensity: species.legend ? 0.5 : 0 });
+  const skin = new THREE.MeshPhysicalMaterial({ map: fishSkin(species), vertexColors: true,
+    roughness: 0.34, metalness: 0.18, clearcoat: 0.85, clearcoatRoughness: 0.32,
+    emissive: species.legend ? species.colors[1] : 0x000000, emissiveIntensity: species.legend ? 0.16 : 0 });
+  const finColor = '#' + species.colors[1].toString(16).padStart(6, '0');
+  const finMat = new THREE.MeshPhysicalMaterial({ map: finTexture(finColor), transparent: true,
+    opacity: species.legend ? 0.92 : 0.8, roughness: 0.42, side: THREE.DoubleSide, depthWrite: false,
+    emissive: species.legend ? species.colors[1] : 0x000000, emissiveIntensity: species.legend ? 0.34 : 0 });
   const L = 1.6 * lenF;
   let body;
   if (species.ray) {
-    body = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), skin);
-    body.scale.set(L * 0.62, 0.16, L * 0.95);
-  } else {
-    // tapered body: deep at the shoulders, narrow caudal peduncle at the tail
-    const geo = new THREE.SphereGeometry(1, 28, 20);
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i); // -1 tail, +1 head
-      const taper = x < 0 ? 1 + x * 0.52 : 1 - x * x * 0.18;
-      pos.setY(i, pos.getY(i) * taper);
-      pos.setZ(i, pos.getZ(i) * (0.72 + taper * 0.28));
-      if (pos.getY(i) > 0) pos.setY(i, pos.getY(i) * 1.08); // arched back
-    }
-    geo.computeVertexNormals();
+    // manta: broad diamond wings swept back from a flattened central body
+    const shape = new THREE.Shape();
+    shape.moveTo(L * 0.55, 0);
+    shape.quadraticCurveTo(L * 0.3, L * 0.62, -L * 0.28, L * 1.02);
+    shape.quadraticCurveTo(-L * 0.42, L * 0.5, -L * 0.5, 0);
+    shape.quadraticCurveTo(-L * 0.42, -L * 0.5, -L * 0.28, -L * 1.02);
+    shape.quadraticCurveTo(L * 0.3, -L * 0.62, L * 0.55, 0);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.09, bevelSize: 0.12, bevelSegments: 2, curveSegments: 18 });
+    geo.rotateX(-Math.PI / 2);
     body = new THREE.Mesh(geo, skin);
-    body.scale.set(L * 0.52, L * depthF * 0.66, L * 0.21);
+    body.position.y = 0.05;
+  } else {
+    body = new THREE.Mesh(fusiformGeometry(L, depthF, snoutF), skin);
   }
   body.castShadow = true; g.add(body);
-  if (!species.ray) { // gill plate arcs both sides
-    for (const gz of [-1, 1]) {
-      const gill = new THREE.Mesh(new THREE.TorusGeometry(L * depthF * 0.52, 0.022, 6, 18, Math.PI * 1.15),
-        new THREE.MeshStandardMaterial({ color: species.colors[0], roughness: 0.45, metalness: 0.3 }));
-      gill.position.set(L * 0.3, 0, gz * L * 0.155);
-      gill.rotation.z = Math.PI * 0.92;
-      g.add(gill);
-    }
-  }
-  // head and jaw
+  const headX = L * 0.4, eyeY = L * depthF * 0.3, eyeZ = L * 0.115;
   if (!species.ray) {
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), skin);
-    head.position.set(L * 0.42, -0.02, 0); head.scale.set(1.15 * snoutF, depthF * 1.5, 0.62); g.add(head);
-    const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), skin);
-    jaw.position.set(L * 0.5, -L * depthF * 0.42, 0); jaw.scale.set(1.2, 0.5, 0.7); g.add(jaw);
-    for (const ez of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), mat(0x101418, 0.2));
-      eye.position.set(L * 0.52, L * depthF * 0.28, ez * L * 0.13); g.add(eye);
-      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 6), mat(0xffffff, 0.2));
-      glint.position.set(L * 0.55, L * depthF * 0.36, ez * L * 0.16); g.add(glint);
+    // operculum (gill cover): a curved plate line behind the eye, both sides
+    for (const gz of [-1, 1]) {
+      const pts = [];
+      for (let i = 0; i <= 12; i++) {
+        const a = -1.15 + i / 12 * 2.3;
+        pts.push(new THREE.Vector3(headX - L * 0.1 + Math.sin(a) * L * 0.045,
+          Math.cos(a) * L * depthF * 0.52, gz * (eyeZ + 0.035 - Math.abs(Math.cos(a)) * 0.02)));
+      }
+      const gillLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color: 0x24333a, transparent: true, opacity: 0.55 }));
+      g.add(gillLine);
+      // realistic eye: dark iris ring, black pupil, tiny catchlight, no cartoon size
+      const iris = new THREE.Mesh(new THREE.SphereGeometry(L * 0.032, 14, 12),
+        new THREE.MeshPhysicalMaterial({ color: species.legend ? 0x8a6ab8 : 0x6b5a34, roughness: 0.18, clearcoat: 1 }));
+      iris.position.set(headX + L * 0.045, eyeY, gz * eyeZ); iris.scale.z = 0.55; g.add(iris);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(L * 0.02, 12, 10), mat(0x0c1014, 0.12));
+      pupil.position.set(headX + L * 0.045, eyeY, gz * (eyeZ + L * 0.014)); pupil.scale.z = 0.5; g.add(pupil);
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(L * 0.007, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      glint.position.set(headX + L * 0.058, eyeY + L * 0.014, gz * (eyeZ + L * 0.026)); g.add(glint);
+      // nostril pit ahead of the eye
+      const nostril = new THREE.Mesh(new THREE.SphereGeometry(L * 0.008, 8, 8), mat(0x2c363c, 0.6));
+      nostril.position.set(headX + L * 0.13, eyeY + L * 0.01, gz * eyeZ * 0.72); g.add(nostril);
     }
-    if (species.teeth) for (let i = 0; i < 7; i++) {
-      const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.13, 5), mat(0xf4eed8, 0.4));
-      tooth.position.set(L * (0.52 + i * 0.035), -L * depthF * 0.3, (i % 2 ? 1 : -1) * 0.07);
+    // mouth: a fine curved seam at the snout, lower jaw slightly proud
+    const mouthPts = [];
+    for (let i = 0; i <= 10; i++) {
+      const a = -1.2 + i / 10 * 2.4;
+      mouthPts.push(new THREE.Vector3(L * 0.485 - Math.abs(Math.sin(a)) * L * 0.03,
+        -L * depthF * 0.24 + Math.cos(a) * L * depthF * 0.16, Math.sin(a) * L * 0.075));
+    }
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(mouthPts),
+      new THREE.LineBasicMaterial({ color: 0x2c363c, transparent: true, opacity: 0.6 })));
+    if (species.teeth) for (let i = 0; i < 9; i++) {
+      const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.09, 5), mat(0xece4cc, 0.35));
+      tooth.position.set(L * (0.47 - i * 0.012), -L * depthF * 0.3, (i % 2 ? 1 : -1) * 0.045);
       tooth.rotation.x = Math.PI; g.add(tooth);
     }
-    if (species.whiskers) for (const wz of [-1, 1]) for (let i = 0; i < 2; i++) {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.85, 5), mat(0xd8d8cc, 0.7));
-      w.position.set(L * 0.62, -0.12 - i * 0.1, wz * 0.3);
-      w.rotation.set(wz * 0.9, 0, 1.25); g.add(w);
+    if (species.whiskers) for (const wz of [-1, 1]) for (let i = 0; i < 3; i++) {
+      // barbels as smooth curved tubes, not straight sticks
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(L * 0.47, -L * depthF * 0.2 - i * 0.05, wz * 0.06),
+        new THREE.Vector3(L * 0.58, -L * depthF * 0.34 - i * 0.07, wz * (0.2 + i * 0.08)),
+        new THREE.Vector3(L * 0.66, -L * depthF * 0.52 - i * 0.09, wz * (0.36 + i * 0.1)),
+      ]);
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.011 - i * 0.002, 5), mat(0xcfcfc2, 0.65)));
     }
     if (species.bill) {
-      const bill = new THREE.Mesh(new THREE.ConeGeometry(0.055, 1.15, 8), mat(0x3c4a5a, 0.45));
-      bill.position.set(L * 0.85, 0.04, 0); bill.rotation.z = -Math.PI / 2; g.add(bill);
+      const bill = new THREE.Mesh(new THREE.ConeGeometry(0.04, 1.25, 10), mat(0x46586a, 0.4));
+      bill.position.set(L * 0.82, L * depthF * 0.06, 0); bill.rotation.z = -Math.PI / 2 + 0.05; g.add(bill);
+      const lowerJaw = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.7, 8), mat(0x5a6e7e, 0.45));
+      lowerJaw.position.set(L * 0.68, -L * depthF * 0.22, 0); lowerJaw.rotation.z = -Math.PI / 2; g.add(lowerJaw);
     }
     if (species.lure) {
-      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.85, 6), mat(0x2a2a4a, 0.7));
-      stalk.position.set(L * 0.5, L * depthF * 0.85, 0); stalk.rotation.z = -0.65; g.add(stalk);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10),
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(L * 0.34, L * depthF * 0.72, 0),
+        new THREE.Vector3(L * 0.52, L * depthF * 1.28, 0),
+        new THREE.Vector3(L * 0.74, L * depthF * 1.18, 0),
+      ]);
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.02, 6), mat(0x34344e, 0.65)));
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12),
         new THREE.MeshStandardMaterial({ color: 0x9ae8ff, emissive: 0x69c8ff, emissiveIntensity: 2.6 }));
-      bulb.position.set(L * 0.78, L * depthF * 1.25, 0); g.add(bulb);
+      bulb.position.set(L * 0.76, L * depthF * 1.14, 0); g.add(bulb);
     }
-    if (species.crystal) for (let i = 0; i < 7; i++) {
-      const shard = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.65 + Math.random() * 0.5, 5),
-        new THREE.MeshStandardMaterial({ color: 0xbfe8ff, emissive: 0x7ab8e8, emissiveIntensity: 1.1, roughness: 0.2 }));
-      shard.position.set(L * (0.32 - i * 0.13), L * depthF * 0.72, 0); shard.rotation.z = 0.35; g.add(shard);
+    if (species.crystal) for (let i = 0; i < 8; i++) {
+      const shard = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.5 + (i % 3) * 0.22, 6),
+        new THREE.MeshPhysicalMaterial({ color: 0xbfe8ff, emissive: 0x7ab8e8, emissiveIntensity: 0.9,
+          roughness: 0.16, clearcoat: 1, transparent: true, opacity: 0.94 }));
+      shard.position.set(L * (0.3 - i * 0.1), L * depthF * 0.66, (i % 2 ? 1 : -1) * 0.05);
+      shard.rotation.z = 0.42; shard.rotation.x = (i % 2 ? 1 : -1) * 0.18; g.add(shard);
     }
   }
-  // shaped fins from 2D outlines: forked tail, swept dorsal, fan pectorals
-  const finShape = (pts) => {
+  // shaped translucent fins with ray texture: forked caudal, swept dorsal
+  // (sail on the sailfish, veil on the koi), anal and fan pectorals
+  const finShape = pts => {
     const shape = new THREE.Shape();
     shape.moveTo(pts[0][0], pts[0][1]);
     for (let i = 1; i < pts.length; i++) shape.quadraticCurveTo(pts[i][0], pts[i][1], pts[i][2], pts[i][3]);
-    return new THREE.ShapeGeometry(shape, 8);
+    const geo = new THREE.ShapeGeometry(shape, 10);
+    const uv = geo.attributes.uv, pos = geo.attributes.position;
+    geo.computeBoundingBox();
+    const bb = geo.boundingBox, sx = Math.max(0.001, bb.max.x - bb.min.x), sy = Math.max(0.001, bb.max.y - bb.min.y);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) - bb.min.x) / sx, (pos.getY(i) - bb.min.y) / sy);
+    return geo;
   };
-  const tailH = L * depthF * (species.ray ? 0.35 : 1.25) * tailF + 0.14;
-  const tail = new THREE.Group(); tail.position.x = -L * 0.47; g.add(tail);
+  const tailH = L * depthF * (species.ray ? 0.3 : 1.18) * tailF + 0.1;
+  const tail = new THREE.Group(); tail.position.x = -L * 0.48; g.add(tail);
+  const fork = species.id === 'koi' ? 0.12 : 0.34; // koi veil tail barely forks
   const tailFin = new THREE.Mesh(finShape([
-    [0, 0],
-    [-L * 0.3, tailH * 0.62, -L * 0.46, tailH],
-    [-L * 0.3, tailH * 0.3, -L * 0.34, 0],
-    [-L * 0.3, -tailH * 0.3, -L * 0.46, -tailH],
-    [-L * 0.3, -tailH * 0.62, 0, 0],
+    [0, tailH * 0.16],
+    [-L * 0.34, tailH * 0.72, -L * (0.4 + tailF * 0.14), tailH],
+    [-L * 0.3, tailH * fork, -L * 0.33, 0],
+    [-L * 0.3, -tailH * fork, -L * (0.4 + tailF * 0.14), -tailH],
+    [-L * 0.34, -tailH * 0.72, 0, -tailH * 0.16],
+    [L * 0.03, 0, 0, tailH * 0.16],
   ]), finMat);
   tail.add(tailFin);
-  // fin rays
-  for (let i = -2; i <= 2; i++) {
-    const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.014, L * 0.44, 4), finMat);
-    ray.position.set(-L * 0.22, i * tailH * 0.3, 0.004);
-    ray.rotation.z = Math.PI / 2 + i * 0.32; tail.add(ray);
-  }
   if (species.ray || species.eel) {
-    const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.045, L * 1.1, 6), finMat);
-    whip.rotation.z = Math.PI / 2 - 0.12; whip.position.x = -L * 0.95; tail.add(whip);
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0), new THREE.Vector3(-L * 0.55, 0.06, 0.05),
+      new THREE.Vector3(-L * 1.15, -0.04, -0.04),
+    ]);
+    tail.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 12, species.ray ? 0.018 : 0.035, 6), finMat));
   }
-  const dorsalH = L * 0.42 * finF + 0.1;
-  const dorsal = new THREE.Mesh(finShape([
-    [L * 0.24, 0],
-    [L * 0.1, dorsalH * 0.95, -L * 0.12, dorsalH],
-    [-L * 0.3, dorsalH * 0.42, -L * 0.36, 0],
-    [-L * 0.05, -dorsalH * 0.14, L * 0.24, 0],
+  const dorsalH = L * 0.4 * finF + 0.08;
+  const dorsal = new THREE.Mesh(finShape(species.id === 'sailfish' ? [
+    [L * 0.3, 0], [L * 0.28, dorsalH * 1.5, L * 0.02, dorsalH * 1.62],
+    [-L * 0.34, dorsalH * 1.3, -L * 0.42, 0], [-L * 0.05, -dorsalH * 0.1, L * 0.3, 0],
+  ] : [
+    [L * 0.26, 0], [L * 0.12, dorsalH * 0.92, -L * 0.1, dorsalH],
+    [-L * 0.3, dorsalH * 0.4, -L * 0.38, 0], [-L * 0.05, -dorsalH * 0.12, L * 0.26, 0],
   ]), finMat);
-  dorsal.position.set(0, L * depthF * 0.52, 0); g.add(dorsal);
+  dorsal.position.set(0, L * depthF * 0.5, 0); g.add(dorsal);
+  // small adipose fin on salmonids, a real-anatomy tell
+  if (['trout', 'salmon'].includes(species.id)) {
+    const adipose = new THREE.Mesh(finShape([
+      [0, 0], [-L * 0.05, L * 0.09, -L * 0.13, L * 0.07], [-L * 0.16, 0, 0, 0],
+    ]), finMat);
+    adipose.position.set(-L * 0.3, L * depthF * 0.42, 0); g.add(adipose);
+  }
   const anal = new THREE.Mesh(finShape([
-    [L * 0.05, 0],
-    [-L * 0.12, -dorsalH * 0.62, -L * 0.3, -dorsalH * 0.55],
-    [-L * 0.34, -dorsalH * 0.1, -L * 0.3, 0],
-    [-L * 0.1, dorsalH * 0.1, L * 0.05, 0],
+    [L * 0.04, 0], [-L * 0.12, -dorsalH * 0.58, -L * 0.3, -dorsalH * 0.5],
+    [-L * 0.35, -dorsalH * 0.08, -L * 0.3, 0], [-L * 0.1, dorsalH * 0.08, L * 0.04, 0],
   ]), finMat);
-  anal.position.set(-L * 0.08, -L * depthF * 0.5, 0); g.add(anal);
+  anal.position.set(-L * 0.06, -L * depthF * 0.48, 0); g.add(anal);
   const fins = [];
   for (const fz of [-1, 1]) {
     const fin = new THREE.Mesh(finShape([
-      [0, 0],
-      [-L * 0.3, L * depthF * 0.42, -L * 0.44, L * depthF * 0.3],
-      [-L * 0.3, -L * depthF * 0.12, -L * 0.16, -L * depthF * 0.34],
-      [-L * 0.04, -L * depthF * 0.18, 0, 0],
+      [0, 0], [-L * 0.3, L * depthF * 0.4, -L * 0.46, L * depthF * 0.26],
+      [-L * 0.32, -L * depthF * 0.14, -L * 0.15, -L * depthF * 0.36],
+      [-L * 0.03, -L * depthF * 0.16, 0, 0],
     ]), finMat);
-    fin.position.set(L * 0.24, -L * depthF * 0.32, fz * L * 0.17);
-    fin.rotation.y = fz * 0.85; fin.rotation.z = -0.25;
+    fin.position.set(L * 0.22, -L * depthF * 0.3, fz * L * 0.13);
+    fin.rotation.y = fz * 0.8; fin.rotation.z = -0.3;
     g.add(fin); fins.push(fin);
+    // pelvic fin pair under the belly
+    const pelvic = new THREE.Mesh(finShape([
+      [0, 0], [-L * 0.16, -L * depthF * 0.34, -L * 0.26, -L * depthF * 0.4],
+      [-L * 0.1, -L * depthF * 0.1, 0, 0],
+    ]), finMat);
+    pelvic.position.set(L * 0.08, -L * depthF * 0.52, fz * L * 0.06);
+    pelvic.rotation.y = fz * 0.35; g.add(pelvic);
   }
   if (species.legend) { // drifting glow motes around legendary fish
     const n = 42, posArr = new Float32Array(n * 3);
@@ -1019,10 +1180,9 @@ export function buildFish(species, scale = 1) {
     }
     const pgeo = new THREE.BufferGeometry();
     pgeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
-    const motes = new THREE.Points(pgeo, new THREE.PointsMaterial({
-      color: species.colors[1], size: 0.09, transparent: true, opacity: 0.9,
-      blending: THREE.AdditiveBlending, depthWrite: false }));
-    g.add(motes);
+    g.add(new THREE.Points(pgeo, new THREE.PointsMaterial({
+      color: species.colors[1], size: 0.08, transparent: true, opacity: 0.9,
+      blending: THREE.AdditiveBlending, depthWrite: false })));
   }
   g.scale.setScalar(scale);
   g.userData = { tail, fins, body };

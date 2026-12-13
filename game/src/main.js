@@ -108,6 +108,19 @@ const rain = (() => {
 const player = buildCharacter();
 player.position.set(0.6, 1.2, -4.5); player.rotation.y = 0; player.scale.setScalar(1.14); scene.add(player);
 const P = player.userData.parts;
+// soft contact shadow so the character sits on the dock, not floats
+const contactShadow = new THREE.Mesh(new THREE.CircleGeometry(0.85, 24),
+  new THREE.MeshBasicMaterial({ color: 0x0c1a20, transparent: true, opacity: 0.34, depthWrite: false }));
+contactShadow.rotation.x = -Math.PI / 2; scene.add(contactShadow);
+// layered mist bands drifting over the far shore (atmospheric depth)
+const mistBands = [];
+for (let i = 0; i < 4; i++) {
+  const band = new THREE.Mesh(new THREE.PlaneGeometry(340, 9 + i * 5),
+    new THREE.MeshBasicMaterial({ color: 0xe8f2f0, transparent: true, opacity: 0.1,
+      depthWrite: false, side: THREE.DoubleSide }));
+  band.position.set(0, 5 + i * 6.5, -86 - i * 26);
+  scene.add(band); mistBands.push(band);
+}
 const rodGroup = new THREE.Group(); scene.add(rodGroup);
 const rodSegments = [];
 for (let i = 0; i < 7; i++) {
@@ -308,6 +321,12 @@ function applyEnvironment() {
   scene.fog.near = G.weather === 'Fog' ? 26 : 70;
   scene.fog.far = G.weather === 'Fog' ? 150 : 340;
   rain.visible = G.weather === 'Rain';
+  const mistBase = G.weather === 'Fog' ? 0.34 : time === 'Morning' ? 0.16 : time === 'Night' ? 0.07 : 0.1;
+  mistBands.forEach((band, i) => {
+    band.material.opacity = mistBase * (1 - i * 0.16);
+    band.material.color.set(p.fog).lerp(new THREE.Color(0xffffff), 0.35);
+  });
+  renderer.toneMappingExposure = time === 'Sunset' ? 1.24 : time === 'Night' ? 1.05 : 1.16;
   sky.clouds.visible = time !== 'Night';
   const activity = fishActivity();
   $('envLine').textContent = `${time === 'Night' ? '🌙' : time === 'Sunset' ? '🌇' : '☀'} ${time} · ${G.weather} · ${activity > 1.12 ? 'fish feeding hard' : activity > 0.95 ? 'fish rising' : 'fish are wary'}`;
@@ -773,31 +792,59 @@ function rodTipWorld(bend) {
 }
 function poseCharacter(t, dt) {
   const walk = G.moving ? Math.sin(G.walkPhase) : 0;
-  const idle = Math.sin(t * 1.7) * 0.035;
-  P.hips.position.y = 1.02 + (G.moving ? Math.abs(Math.sin(G.walkPhase)) * 0.07 : idle * 0.4);
-  P.legL.hip.rotation.x = walk * 0.62; P.legR.hip.rotation.x = -walk * 0.62;
-  P.legL.knee.rotation.x = Math.max(0, -walk) * 0.8; P.legR.knee.rotation.x = Math.max(0, walk) * 0.8;
+  const walkCos = G.moving ? Math.cos(G.walkPhase) : 0;
+  const breathe = Math.sin(t * 1.65) * 0.5 + 0.5;
+  P.hips.position.y = 1.14 + (G.moving ? Math.abs(Math.sin(G.walkPhase)) * 0.055 : breathe * 0.016);
+  P.hips.rotation.z = G.moving ? Math.sin(G.walkPhase) * 0.055 : Math.sin(t * 0.8) * 0.012;
+  P.hips.rotation.y = G.moving ? Math.sin(G.walkPhase) * 0.09 : 0;
+  // gait: thigh swing, knee lifts through the swing phase, arms counter-swing
+  P.legL.hip.rotation.x = walk * 0.58; P.legR.hip.rotation.x = -walk * 0.58;
+  P.legL.knee.rotation.x = Math.max(0, Math.sin(G.walkPhase - 0.7)) * (G.moving ? 0.85 : 0);
+  P.legR.knee.rotation.x = Math.max(0, Math.sin(G.walkPhase + Math.PI - 0.7)) * (G.moving ? 0.85 : 0);
   const fishingPose = ['fishing', 'casting', 'waiting', 'bite', 'fight', 'catch'].includes(G.mode);
   let bend = 0.12;
   if (G.charging) bend = 0.12 + G.castPower * 0.55;
   if (G.mode === 'fight') bend = 0.25 + G.tension * 0.85;
   if (G.mode === 'catch') bend = 0.5;
-  if (FX.recoil > 0) bend = Math.max(0.02, bend - Math.sin(FX.recoil * Math.PI) * 0.85); // rod springs back
-  if (fishingPose) {
-    const reelShake = G.mode === 'fight' && G.keys.Space ? Math.sin(t * 26) * 0.09 : 0;
-    P.armR.shoulder.rotation.set(-1.15 - bend * 0.35, 0, -0.25);
-    P.armR.elbow.rotation.x = -0.55 + reelShake;
-    P.armL.shoulder.rotation.set(-0.95 - bend * 0.3, 0, 0.42);
-    P.armL.elbow.rotation.x = -0.85 - reelShake;
-    P.torso.rotation.x = 0.1 + bend * 0.22;
-    P.torso.rotation.y = G.mode === 'fight' ? G.fishDir * 0.16 : 0;
+  if (FX.recoil > 0) bend = Math.max(0.02, bend - Math.sin(FX.recoil * Math.PI) * 0.85);
+  if (G.mode === 'catch') {
+    // both arms lift the prize, chest open, head up
+    const lift = Math.sin(Math.min(1, t % 3) * Math.PI * 0.5);
+    P.armR.shoulder.rotation.set(-2.25 * lift - 0.4, 0, -0.35);
+    P.armL.shoulder.rotation.set(-2.05 * lift - 0.4, 0, 0.4);
+    P.armR.elbow.rotation.x = -0.25; P.armL.elbow.rotation.x = -0.35;
+    P.torso.rotation.x = -0.08; P.torso.rotation.y = Math.sin(t * 1.2) * 0.08;
+    P.headG.rotation.x = -0.22;
+  } else if (fishingPose) {
+    const reeling = G.mode === 'fight' && G.keys.Space;
+    const reelCircle = reeling ? t * 11 : 0;
+    const strain = G.mode === 'fight' ? G.tension : 0;
+    // charge leans back, release throws weight forward
+    const lean = G.charging ? -G.castPower * 0.3 : G.mode === 'casting' ? 0.34 : 0.1 + bend * 0.2 + strain * 0.16;
+    P.armR.shoulder.rotation.set(-1.12 - bend * 0.34 + (G.charging ? G.castPower * 0.55 : 0), 0, -0.24);
+    P.armR.elbow.rotation.x = -0.5 + (reeling ? Math.sin(reelCircle) * 0.34 : 0) - strain * 0.18;
+    P.armL.shoulder.rotation.set(-0.92 - bend * 0.28, 0, 0.4);
+    P.armL.elbow.rotation.x = -0.82 + (reeling ? Math.cos(reelCircle) * 0.3 : Math.sin(t * 1.65) * 0.03);
+    P.torso.rotation.x = lean;
+    P.torso.rotation.y = G.mode === 'fight' ? G.fishDir * (0.14 + G.surge * 0.14) : Math.sin(t * 0.7) * 0.03;
+    P.torso.rotation.z = strain * 0.05 * Math.sin(t * 9);
+    P.headG.rotation.x = G.mode === 'fight' ? 0.14 : 0.05;
   } else {
-    P.armL.shoulder.rotation.x = -walk * 0.55 + idle; P.armR.shoulder.rotation.x = walk * 0.55 - idle;
-    P.armL.shoulder.rotation.z = 0.14; P.armR.shoulder.rotation.z = -0.14;
-    P.armL.elbow.rotation.x = -0.28; P.armR.elbow.rotation.x = -0.28;
-    P.torso.rotation.x = G.moving ? 0.09 : 0; P.torso.rotation.y = 0;
+    P.armL.shoulder.rotation.x = -walk * 0.52 + (breathe - 0.5) * 0.05;
+    P.armR.shoulder.rotation.x = walk * 0.52 - (breathe - 0.5) * 0.05;
+    P.armL.shoulder.rotation.z = 0.13 + Math.abs(walkCos) * 0.03;
+    P.armR.shoulder.rotation.z = -0.13 - Math.abs(walkCos) * 0.03;
+    P.armL.elbow.rotation.x = -0.3 - Math.max(0, walk) * 0.35;
+    P.armR.elbow.rotation.x = -0.3 - Math.max(0, -walk) * 0.35;
+    P.torso.rotation.x = G.moving ? 0.1 : (breathe - 0.5) * 0.03;
+    P.torso.rotation.y = G.moving ? -Math.sin(G.walkPhase) * 0.1 : 0;
+    P.torso.rotation.z = 0;
+    P.headG.rotation.x = 0;
   }
-  P.headG.rotation.y = Math.sin(t * 0.6) * 0.12;
+  P.headG.rotation.y = G.mode === 'fight' ? G.fishDir * 0.3 : Math.sin(t * 0.55) * 0.14;
+  contactShadow.position.set(player.position.x, player.position.y + 0.03, player.position.z);
+  const shadowScale = G.mode === 'catch' ? 1.15 : 1;
+  contactShadow.scale.set(shadowScale, shadowScale * 0.72, 1);
   // rod: curved segments from hands toward the water, bending under load
   const { hand, tip } = rodTipWorld(fishingPose ? bend : 0.05);
   const butt = hand.clone().add(new THREE.Vector3(0.1, -0.55, 0.85));
@@ -913,7 +960,9 @@ function animate() {
     c.angle += dt * c.speed * 0.32;
     c.mesh.position.set(c.cx + Math.cos(c.angle) * c.r, -0.85 + Math.sin(t * 1.3 + i) * 0.16, c.cz + Math.sin(c.angle) * c.r * 0.55);
     c.mesh.rotation.y = -c.angle;
-    c.mesh.userData.tail.rotation.y = Math.sin(t * 6 + i * 2) * 0.5;
+    c.mesh.userData.tail.rotation.y = Math.sin(t * 6 + i * 2) * 0.55;
+    c.mesh.userData.body.rotation.y = Math.sin(t * 6 + i * 2 - 0.7) * 0.16;
+    c.mesh.userData.fins.forEach((fin, fi) => { fin.rotation.z = -0.3 + Math.sin(t * 7 + i + fi * 3.1) * 0.32; });
   });
   if (G.bannerT > 0) { G.bannerT -= dt; if (G.bannerT <= 0) $('banner').style.opacity = 0; }
   if (G.toastT > 0) { G.toastT -= dt; if (G.toastT <= 0) $('toast').style.display = 'none'; }
@@ -986,7 +1035,9 @@ function animate() {
     catchFish.position.set(fx, -0.35 + leap + Math.sin(t * 3.1) * 0.14, fz);
     catchFish.rotation.y = Math.PI / 2 + angle + Math.sin(t * 5) * 0.3;
     catchFish.rotation.z = leap > 0 ? -0.5 : Math.sin(t * 4) * 0.14;
-    catchFish.userData.tail.rotation.y = Math.sin(t * (7 + sp.strength * 3)) * 0.65;
+    catchFish.userData.tail.rotation.y = Math.sin(t * (7 + sp.strength * 3)) * 0.68;
+    catchFish.userData.body.rotation.y = Math.sin(t * (7 + sp.strength * 3) - 0.8) * 0.2;
+    catchFish.userData.fins.forEach((fin, fi) => { fin.rotation.z = -0.3 + Math.sin(t * 13 + fi * 3.1) * 0.45; });
     if (Math.random() < dt * (1 + G.surge * 3)) splashAt(catchFish.position, G.surge > 0.8);
     $('tensionNeedle').style.left = clamp(G.tension, 0, 1) * 100 + '%';
     $('staminaFill').style.width = clamp(G.stamina / G.staminaMax * 100, 0, 100) + '%';
@@ -1001,7 +1052,8 @@ function animate() {
   if (G.mode === 'catch' && catchFish) {
     catchFish.position.y = 2.6 + Math.sin(t * 2.4) * 0.14;
     catchFish.rotation.y = 0.25 + Math.sin(t * 1.4) * 0.18;
-    catchFish.userData.tail.rotation.y = Math.sin(t * 9) * 0.7;
+    catchFish.userData.tail.rotation.y = Math.sin(t * 9) * 0.72;
+    catchFish.userData.body.rotation.y = Math.sin(t * 9 - 0.8) * 0.22;
   }
   poseCharacter(t, dt);
   audio.update(dt, G.mode === 'fight' ? 'fight' : 'calm');

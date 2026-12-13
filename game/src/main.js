@@ -318,8 +318,8 @@ function applyEnvironment() {
   sun.color.set(p.sun); sun.intensity = p.sunI; sun.position.set(...p.sunPos);
   scene.children.forEach(o => { if (o.isHemisphereLight) o.intensity = p.hemi; });
   scene.fog.color.set(p.fog);
-  scene.fog.near = G.weather === 'Fog' ? 26 : 70;
-  scene.fog.far = G.weather === 'Fog' ? 150 : 340;
+  scene.fog.near = G.weather === 'Fog' ? 26 : 95;
+  scene.fog.far = G.weather === 'Fog' ? 170 : 540;
   rain.visible = G.weather === 'Rain';
   const mistBase = G.weather === 'Fog' ? 0.34 : time === 'Morning' ? 0.16 : time === 'Night' ? 0.07 : 0.1;
   mistBands.forEach((band, i) => {
@@ -1116,7 +1116,7 @@ function stageShot(name) {
     G.hooked = SPECIES.find(s => s.id === 'pike');
     G.castDist = 30; G.bobberPos.set(4, 0.12, -26);
     hookFish(); G.tension = 0.68; G.stamina = G.staminaMax * 0.55; G.distance = 17; G.surge = 0.9; G.fishDir = 1;
-    catchFish.position.set(7.5, 1.3, -17); catchFish.scale.setScalar(1.5);
+    catchFish.position.set(6.8, 2.0, -16); catchFish.scale.setScalar(1.65);
   } else if (name === 'legendary') {
     setRegion('abyss', false); G.timeIdx = 3; G.weather = 'Clear'; applyEnvironment();
     save.coins = 24800; save.level = 24; save.caught = 96;

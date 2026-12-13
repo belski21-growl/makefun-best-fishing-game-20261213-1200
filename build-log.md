@@ -66,3 +66,9 @@ under 256 KiB.
 - Verified: Playwright click test menu/journal/shop, 17 journal fish SVG,
   18 shop fish SVG, zero console errors, zero external requests. Screenshots
   retaken 1280x720 under 256 KiB, reviewed keen-eyes 1.0.0.
+
+## Revisi visual menyeluruh + ikan realistis (13 Des 2026 malam)
+- Ikan 3D: badan fusiform ring-profile (bahu dalam, peduncle sempit, snout per spesies), kulit countershaded natural muted 512px, sisik kecil rapat, sirip transparan ber-ray texture, ekor bercabang, mata kecil iris+pupil+catchlight, operculum, mulut seam, barbels tube melengkung, clearcoat basah. Journal/catch SVG gaya sama: warna muted, sisik halus, sirip translusen ray rapat, mata realistis kecil, gradien countershade 6 stop.
+- Karakter proporsi natural (kaki panjang, kepala kecil), animasi gait/breathing/cast lean/reel circle/catch lift, contact shadow.
+- Gunung ridge grid ridged-noise bukan cone, hutan instanced 3 lapis canopy, air normal detail + foam pulse, kabut berlapis, grading exposure per waktu, kabin log, perahu gunwale/oar.
+- Screenshot 4 diambil ulang 1280x720 <256KiB, keen-eyes 1.0.0. Play-test Playwright: WASD 4 arah benar, F fishing, cast, journal 17 SVG, shop terbuka, nol console error, nol request keluar.

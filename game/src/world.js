@@ -112,23 +112,23 @@ export function buildSky(scene) {
       vec3 c=mix(bottom,mid,smoothstep(0.42,0.62,h));
       c=mix(c,top,smoothstep(0.6,0.95,h));
       float sd=max(dot(d,normalize(sunDir)),0.0);
-      float disc=smoothstep(0.9993,0.9997,sd);
+      float disc=smoothstep(0.99965,0.99985,sd);
       float corona=pow(sd,90.0); float halo=pow(sd,6.0);
       float band=exp(-abs(d.y-0.02)*9.0)*pow(sd,2.0);
-      c+=vec3(1.0,0.88,0.62)*disc*2.2+vec3(1.0,0.72,0.42)*corona*0.9;
+      c+=vec3(1.0,0.8,0.52)*disc*1.7+vec3(1.0,0.68,0.4)*corona*0.85;
       c+=vec3(1.0,0.62,0.34)*halo*0.28+vec3(1.0,0.55,0.3)*band*0.35;
       gl_FragColor=vec4(c,1.0); }`,
   });
   const sky = new THREE.Mesh(geo, material); scene.add(sky);
   // soft clouds
   const clouds = new THREE.Group();
-  const cm = new THREE.MeshStandardMaterial({ color: 0xfdf3e6, roughness: 1, transparent: true, opacity: 0.58, emissive: 0x9a6a52, emissiveIntensity: 0.14, flatShading: true });
+  const cm = new THREE.MeshStandardMaterial({ color: 0xfdf3e6, roughness: 1, transparent: true, opacity: 0.22, emissive: 0x9a6a52, emissiveIntensity: 0.1, flatShading: true });
   for (let i = 0; i < 22; i++) {
     const cloud = new THREE.Group();
     for (let j = 0; j < 4; j++) {
       const puff = new THREE.Mesh(new THREE.SphereGeometry(4 + Math.random() * 6, 10, 8), cm);
       puff.position.set(j * 5 - 10 + Math.random() * 3, Math.random() * 2, Math.random() * 4);
-      puff.scale.set(1.5, 0.34, 1); cloud.add(puff);
+      puff.scale.set(1.7, 0.26, 1); cloud.add(puff);
     }
     cloud.position.set(-220 + Math.random() * 440, 62 + Math.random() * 45, -240 + Math.random() * 160);
     clouds.add(cloud);
@@ -356,16 +356,16 @@ function ridgeNoise(x, z, seed) {
   return sum / norm;
 }
 function mountain(x, z, s, snow = true) {
-  const W = 190 * s, D = 95 * s, H = 58 * s;
+  const W = 200 * s, D = 100 * s, H = 76 * s;
   const segX = 64, segZ = 26;
   const geo = new THREE.PlaneGeometry(W, D, segX, segZ);
   geo.rotateX(-Math.PI / 2);
   const seed = Math.abs(Math.floor(x * 3 + z)) % 97;
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
-  const cForest = new THREE.Color(0x2c563c), cForest2 = new THREE.Color(0x4a7d50);
-  const cRock = new THREE.Color(0x66798c), cRockDark = new THREE.Color(0x42566a);
-  const cSnow = new THREE.Color(0xf2f7fc), c = new THREE.Color();
+  const cForest = new THREE.Color(0x24482f), cForest2 = new THREE.Color(0x3d6b42);
+  const cRock = new THREE.Color(0x55687c), cRockDark = new THREE.Color(0x35485c);
+  const cSnow = new THREE.Color(0xdfe9f2), c = new THREE.Color();
   const heights = new Float32Array(pos.count);
   for (let i = 0; i < pos.count; i++) {
     const px = pos.getX(i), pz = pos.getZ(i);
@@ -385,7 +385,7 @@ function mountain(x, z, s, snow = true) {
     const hFrac = heights[i] / H;
     const slope = 1 - Math.abs(nor.getY(i));
     const n = ridgeNoise(pos.getX(i) * 0.05, pos.getZ(i) * 0.05, seed + 9);
-    if (snow && hFrac > 0.52 + n * 0.1 && slope < 0.55) c.copy(cSnow).offsetHSL(0, 0, (n - 0.5) * 0.05);
+    if (snow && hFrac > 0.44 + n * 0.09 && slope < 0.6) c.copy(cSnow).offsetHSL(0, 0, (n - 0.5) * 0.05);
     else if (hFrac > 0.3 || slope > 0.42) c.copy(cRock).lerp(cRockDark, Math.min(1, slope * 1.3 + n * 0.35));
     else c.copy(cForest).lerp(cForest2, n);
     const sunFace = Math.max(0, -nor.getX(i) * 0.7 + nor.getZ(i) * 0.4);
@@ -481,7 +481,7 @@ export function buildRegion(region) {
 
   const R = region.id;
   if (R === 'emerald') {
-    g.add(mountain(-95, -252, 1.55), mountain(105, -262, 1.75), mountain(0, -300, 2.15));
+    g.add(mountain(-100, -238, 1.5), mountain(110, -248, 1.7), mountain(0, -292, 2.05));
     for (let i = 0; i < 40; i++) {
       const side = i % 2 ? 1 : -1;
       g.add(tree(side * (17 + Math.random() * 66), 16 - Math.random() * 32, 0.8 + Math.random() * 1.45, Math.random() > 0.16));
@@ -635,7 +635,7 @@ export function buildRegion(region) {
   }
   for (let i = 0; i < 26; i++) {
     const side = Math.random() > 0.5 ? 1 : -1;
-    g.add(rock(side * (12 + Math.random() * 66), 8 - Math.random() * 62, 0.5 + Math.random() * 1.3));
+    g.add(rock(side * (16 + Math.random() * 62), 4 - Math.random() * 58, 0.45 + Math.random() * 0.95));
   }
   // bushes, grass tufts and wildflowers framing the shore (foreground depth)
   const bushGreens = R === 'abyss' ? [0x2a4a5e, 0x35586e, 0x274a52] : R === 'coral'

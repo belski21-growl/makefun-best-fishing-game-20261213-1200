@@ -39,9 +39,9 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.18;
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xbfe3e2, 70, 340);
+scene.fog = new THREE.Fog(0xbfe3e2, 55, 320);
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 900);
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
@@ -167,7 +167,7 @@ function applyEnvironment() {
   const palettes = {
     Morning:   { top: 0x7fc4e8, bot: 0xdff3f2, sun: 0xfff2d0, sunI: 2.6, hemi: 0.95, fog: 0xbfe3e2, sunPos: [45, 62, -55] },
     Afternoon: { top: 0x4aa8e0, bot: 0xcfeef2, sun: 0xffffff, sunI: 2.9, hemi: 1.0, fog: 0xaedce4, sunPos: [18, 85, -30] },
-    Sunset:    { top: 0x5a6ab8, bot: 0xffb36b, sun: 0xff9a4d, sunI: 2.1, hemi: 0.62, fog: 0xe8b48a, sunPos: [-70, 16, -80] },
+    Sunset:    { top: 0x46589e, bot: 0xffa95e, sun: 0xff8f42, sunI: 2.35, hemi: 0.58, fog: 0xdfa878, sunPos: [-46, 20, -95] },
     Night:     { top: 0x0a1c38, bot: 0x274a6b, sun: 0xbfe0ff, sunI: 0.85, hemi: 0.38, fog: 0x16324e, sunPos: [-35, 55, -60] },
   };
   let p = { ...palettes[time] };

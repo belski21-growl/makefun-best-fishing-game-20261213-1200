@@ -22,3 +22,5 @@ oversized lamps and rocks.
 Screenshots: 01 hero bite at sunset, 02 fish fight tension meter,
 03 Crystal Leviathan mythic catch, 04 collection journal. All 1280x720,
 under 256 KiB.
+
+- Gate fix: main.ts authored rewrite, live make.fun badges. Visual revision vs reference boards: richer sunset sky shader, sun glitter water, layered snow mountains, denser varied pine forest, cabin detail, lamp halos, reed clusters with cattails, scarf character detail, fish sheen. Screenshots retaken, play-test real input zero console errors.

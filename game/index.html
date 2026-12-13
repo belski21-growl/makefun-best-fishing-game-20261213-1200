@@ -132,8 +132,9 @@
   #catchStats div b { display: block; font-family: var(--font-num); font-size: 28px; font-weight: 800; letter-spacing: .5px; font-variant-numeric: tabular-nums; }
   #catchStats div span { font-family: var(--font-label); font-size: 10px; font-weight: 700; letter-spacing: 3.2px; color: #a8d8d2; text-transform: uppercase; }
   #catchRarity { font-family: var(--font-head); font-weight: 700; font-size: 17px; letter-spacing: 5px; text-transform: uppercase; margin-top: 6px; }
-  .fishRow { display: flex; gap: 14px; align-items: center; }
-  .fishArtWrap { width: 122px; flex: none; border-radius: 10px; padding: 4px 2px;
+  .fishRow { display: flex; gap: 10px; align-items: center; }
+  .fishRow > div:last-child { flex: 1; min-width: 0; }
+  .fishArtWrap { width: 96px; flex: none; border-radius: 10px; padding: 4px 2px;
     background: radial-gradient(ellipse at 50% 62%, rgba(105,213,208,.22), rgba(13,46,72,.55) 72%);
     border: 1px solid rgba(168,216,210,.28); }
   .fishArtWrap svg.fishArt { width: 100%; height: auto; display: block;
@@ -143,8 +144,13 @@
     filter: drop-shadow(0 8px 14px rgba(0,0,0,.55)); }
   .baitFishRow { display: flex; gap: 6px; margin: 7px 0 2px; }
   .baitFishRow .fishArtWrap { width: 74px; padding: 2px 1px; border-radius: 8px; }
-  .card .fishName { font-family: var(--font-display); font-size: 16.5px; white-space: nowrap; font-weight: 600;
-    letter-spacing: .4px; font-variant: small-caps; }
+  .card .fishName { font-family: var(--font-display); font-size: 15px; font-weight: 600;
+    letter-spacing: .2px; font-variant: small-caps; line-height: 1.18;
+    overflow-wrap: break-word; }
+  .card { min-width: 0; overflow: hidden; }
+  .card h4, .card p { overflow-wrap: break-word; }
+  #catchSheet h2 { overflow-wrap: break-word; }
+  #prompt { max-width: 92vw; white-space: normal; }
   .card .rarityLine { font-family: var(--font-label); font-size: 11px; font-weight: 700;
     letter-spacing: 2.2px; text-transform: uppercase; }
   kbd { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35);

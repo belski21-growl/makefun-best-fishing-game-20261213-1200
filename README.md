@@ -1,13 +1,15 @@
-# Realm of the Deep
+# makefun-best-fishing-game-20261213-1200
 
-![Status](https://img.shields.io/badge/status-playable-2a9d8f)
-![Regions](https://img.shields.io/badge/regions-4-267e82)
-![Species](https://img.shields.io/badge/species-17-d8b36b)
+[![make.fun · best-fishing-game-20261213-1200](https://make.fun/badge/best-fishing-game-20261213-1200.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
+[![rank](https://make.fun/badge/best-fishing-game-20261213-1200/belski21-growl/makefun-best-fishing-game-20261213-1200/rank.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
+[![reward](https://make.fun/badge/best-fishing-game-20261213-1200/belski21-growl/makefun-best-fishing-game-20261213-1200/reward.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
+
+# Realm of the Deep
 
 **Explore the Waters. Master the Fight. Discover the Legends.**
 
 A premium 3D fishing adventure built for the make.fun fishing competition:
-https://makefun.gg/c/best-fishing-game-20261213-1200
+https://make.fun/c/best-fishing-game-20261213-1200
 
 Walk the dock in third person, read the hour and the weather, choose bait the
 species actually hunt, charge your cast into deeper water, watch the bobber

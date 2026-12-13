@@ -83,3 +83,16 @@ event system (frenzy/aurora/surge/golden), catch streak coin multiplier,
 storm weather, 18 depth-band cruisers, named fish banner. Play-test real
 mouse/keyboard: menu, WASD, F, cast; zero console errors, zero external
 requests. Screenshots retaken, all under 256 KiB.
+
+## Structure split 14 Dec (round 3 prep, judge legibility lesson)
+Split the two monoliths into one-job files with clear names, behaviour
+unchanged: main.js 1,337 lines and world.js 1,332 lines became 25 modules
+(data-regions/species/gear/quests, save, rng, util, render-textures,
+render-sky-water, render-flora, render-world, render-character,
+render-fish, render-scene, effects, environment, ui-hud, ui-panels,
+ui-fish-art, engine-fishing, engine-fight, engine-loop, anim-character,
+input, stage-shots, audio). Largest file now render-world.js at 418 lines;
+main.js is 49 lines of wiring over a shared context object. Play-test real
+click/keyboard: menu, WASD, F fishing, cast charge/release, shop 24 cards,
+journal 36 cards, map 8 cards; zero console errors, zero external
+requests. Final polish and screenshots wait for round 2 judge comments.

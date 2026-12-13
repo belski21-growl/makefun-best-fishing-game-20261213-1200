@@ -1,0 +1,28 @@
+// Realm of the Deep: the eight waters and their palettes.
+export const REGIONS = [
+  { id:'emerald', name:'Emerald Valley', sub:'Alpine lake · pine shore', unlock:0,
+    sky:[0x7fc4e8,0xdff3f2], fog:0xbfe3e2, water:0x1d7f8c, deep:0x0d4a63, sun:0xfff2d0,
+    ground:0x3f7a44, accent:0xd8b36b, weatherBias:'Clear' },
+  { id:'coral', name:'Coral Paradise', sub:'Turquoise reef · white sand', unlock:350,
+    sky:[0x63c7e8,0xe8fbff], fog:0xcdf2ee, water:0x18b8b0, deep:0x087a96, sun:0xfff6da,
+    ground:0xd9c69a, accent:0xe58c70, weatherBias:'Clear' },
+  { id:'marsh', name:'Whispering Marsh', sub:'Fog · black reflective water', unlock:900,
+    sky:[0x5d7d7a,0xc9d6c2], fog:0x9db3a4, water:0x27584f, deep:0x102a28, sun:0xe8f0d0,
+    ground:0x33513a, accent:0x9fc46b, weatherBias:'Fog' },
+  { id:'abyss', name:'Abyssal Frontier', sub:'Bioluminescent deep · crystal caves', unlock:1800,
+    sky:[0x081a33,0x173a5e], fog:0x102a44, water:0x0d3a66, deep:0x041426, sun:0xbfe8ff,
+    ground:0x1c2f47, accent:0x9874c7, weatherBias:'Clear' },
+  { id:'glacier', name:'Glacial Shelf', sub:'Ice shelf · aurora nights', unlock:600,
+    sky:[0x9fd4ec,0xeaf7ff], fog:0xd8ecf4, water:0x2a7fa8, deep:0x144a70, sun:0xfff4e0,
+    ground:0xdcecf2, accent:0x69c8e8, weatherBias:'Clear' },
+  { id:'canyon', name:'Amber Canyon', sub:'Red rock · plunge pools', unlock:1200,
+    sky:[0xf2b880,0xffe8c8], fog:0xecc9a0, water:0x2a8a7a, deep:0x14504a, sun:0xffdfae,
+    ground:0xb87a4e, accent:0xe07840, weatherBias:'Clear' },
+  { id:'lagoon', name:'Sakura Lagoon', sub:'Petal drift · koi gardens', unlock:2400,
+    sky:[0xf6c8d8,0xfff0e8], fog:0xf2d8dc, water:0x3a9a9e, deep:0x1c5a66, sun:0xfff0da,
+    ground:0x7a9a5e, accent:0xf29ab8, weatherBias:'Clear' },
+  { id:'storm', name:'Stormbreak Coast', sub:'Black sand · surge swells', unlock:3600,
+    sky:[0x5a6a86,0xb8c4d4], fog:0x93a4b8, water:0x245a74, deep:0x0e3049, sun:0xe8f0ff,
+    ground:0x4a4e56, accent:0xffd76a, weatherBias:'Rain' },
+];
+

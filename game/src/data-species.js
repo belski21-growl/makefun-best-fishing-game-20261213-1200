@@ -1,31 +1,4 @@
-// Realm of the Deep: species, regions, gear and bait definitions.
-export const REGIONS = [
-  { id:'emerald', name:'Emerald Valley', sub:'Alpine lake · pine shore', unlock:0,
-    sky:[0x7fc4e8,0xdff3f2], fog:0xbfe3e2, water:0x1d7f8c, deep:0x0d4a63, sun:0xfff2d0,
-    ground:0x3f7a44, accent:0xd8b36b, weatherBias:'Clear' },
-  { id:'coral', name:'Coral Paradise', sub:'Turquoise reef · white sand', unlock:350,
-    sky:[0x63c7e8,0xe8fbff], fog:0xcdf2ee, water:0x18b8b0, deep:0x087a96, sun:0xfff6da,
-    ground:0xd9c69a, accent:0xe58c70, weatherBias:'Clear' },
-  { id:'marsh', name:'Whispering Marsh', sub:'Fog · black reflective water', unlock:900,
-    sky:[0x5d7d7a,0xc9d6c2], fog:0x9db3a4, water:0x27584f, deep:0x102a28, sun:0xe8f0d0,
-    ground:0x33513a, accent:0x9fc46b, weatherBias:'Fog' },
-  { id:'abyss', name:'Abyssal Frontier', sub:'Bioluminescent deep · crystal caves', unlock:1800,
-    sky:[0x081a33,0x173a5e], fog:0x102a44, water:0x0d3a66, deep:0x041426, sun:0xbfe8ff,
-    ground:0x1c2f47, accent:0x9874c7, weatherBias:'Clear' },
-  { id:'glacier', name:'Glacial Shelf', sub:'Ice shelf · aurora nights', unlock:600,
-    sky:[0x9fd4ec,0xeaf7ff], fog:0xd8ecf4, water:0x2a7fa8, deep:0x144a70, sun:0xfff4e0,
-    ground:0xdcecf2, accent:0x69c8e8, weatherBias:'Clear' },
-  { id:'canyon', name:'Amber Canyon', sub:'Red rock · plunge pools', unlock:1200,
-    sky:[0xf2b880,0xffe8c8], fog:0xecc9a0, water:0x2a8a7a, deep:0x14504a, sun:0xffdfae,
-    ground:0xb87a4e, accent:0xe07840, weatherBias:'Clear' },
-  { id:'lagoon', name:'Sakura Lagoon', sub:'Petal drift · koi gardens', unlock:2400,
-    sky:[0xf6c8d8,0xfff0e8], fog:0xf2d8dc, water:0x3a9a9e, deep:0x1c5a66, sun:0xfff0da,
-    ground:0x7a9a5e, accent:0xf29ab8, weatherBias:'Clear' },
-  { id:'storm', name:'Stormbreak Coast', sub:'Black sand · surge swells', unlock:3600,
-    sky:[0x5a6a86,0xb8c4d4], fog:0x93a4b8, water:0x245a74, deep:0x0e3049, sun:0xe8f0ff,
-    ground:0x4a4e56, accent:0xffd76a, weatherBias:'Rain' },
-];
-
+// Realm of the Deep: 36 species, rarity, strength and legend conditions.
 // body: length, depth, tail, fin, snout shape factors. pattern drives the canvas skin.
 export const SPECIES = [
   { id:'trout', name:'Rainbow Trout', region:'emerald', rarity:'Common', kg:[0.4,2.8], cm:[28,62], value:26, strength:0.55, stamina:55, bite:'nibble', bait:['earthworm','insect'],
@@ -101,49 +74,3 @@ export const SPECIES = [
   { id:'oarfish', name:'Oarfish', region:'abyss', rarity:'Epic', kg:[16,80], cm:[240,460], value:720, strength:2.2, stamina:290, bite:'run', bait:['deep','mystic'],
     colors:[0xb8c4cc,0xe8f0f2,0xd86a5e], pattern:'sheen', body:[2.1,0.24,0.4,1.0,0.6], eel:true },
 ];
-
-export const BAITS = [
-  { id:'earthworm', name:'Earthworm', icon:'🪱', cost:0, attract:1, rare:0, note:'Reliable freshwater bait' },
-  { id:'minnow', name:'Minnow', icon:'🐟', cost:60, attract:1.15, rare:0.04, note:'Predators strike harder' },
-  { id:'insect', name:'Insect Lure', icon:'🦟', cost:90, attract:1.1, rare:0.03, note:'Surface feeders rise' },
-  { id:'spinner', name:'Spinner', icon:'✨', cost:180, attract:1.25, rare:0.08, note:'Flash draws hunters' },
-  { id:'deep', name:'Deep Bait', icon:'⚓', cost:320, attract:1.2, rare:0.12, note:'Sinks to giants' },
-  { id:'mystic', name:'Mystic Lure', icon:'🔮', cost:700, attract:1.35, rare:0.3, note:'Legends notice this' },
-  { id:'glowfly', name:'Glow Fly', icon:'🪰', cost:450, attract:1.28, rare:0.18, note:'Night and aurora feeders rise' },
-  { id:'stormbait', name:'Storm Bait', icon:'⛈', cost:950, attract:1.42, rare:0.24, note:'Built for surge and giants' },
-];
-
-export const GEAR = {
-  rod: [
-    { name:'Beginner Rod', cost:0, cast:1, power:1 },
-    { name:'Carbon Rod', cost:250, cast:1.18, power:1.18 },
-    { name:'Professional Rod', cost:700, cast:1.36, power:1.4 },
-    { name:'Deepwater Rod', cost:1500, cast:1.55, power:1.7 },
-    { name:'Legendary Rod', cost:3200, cast:1.8, power:2.1 },
-    { name:'Aurora Rod', cost:5200, cast:2.0, power:2.45 },
-  ],
-  reel: [
-    { name:'Basic Reel', cost:0, speed:1 },
-    { name:'Smooth Reel', cost:220, speed:1.22 },
-    { name:'Power Reel', cost:650, speed:1.48 },
-    { name:'Precision Reel', cost:1400, speed:1.8 },
-    { name:'Tempest Reel', cost:2600, speed:2.1 },
-  ],
-  line: [
-    { name:'Standard Line', cost:0, tension:1 },
-    { name:'Reinforced Line', cost:200, tension:1.3 },
-    { name:'Professional Line', cost:600, tension:1.65 },
-    { name:'Deepwater Line', cost:1300, tension:2.1 },
-    { name:'Crystal Braid', cost:2400, tension:2.55 },
-  ],
-};
-
-export const TIMES = ['Morning','Afternoon','Sunset','Night'];
-export const WEATHERS = ['Clear','Rain','Fog','Storm'];
-export const EVENTS = [
-  { id:'frenzy', name:'FEEDING FRENZY', note:'the water boils - bites come fast, streaks pay double', bite:1.7, rare:0.08 },
-  { id:'aurora', name:'AURORA NIGHT', note:'sky-fire wakes the mythic ones', bite:1.25, rare:0.22 },
-  { id:'surge', name:'STORM SURGE', note:'giants ride the swell - hold the tension green', bite:1.4, rare:0.14 },
-  { id:'golden', name:'GOLDEN HOUR', note:'every catch gleams - coin value up', bite:1.3, rare:0.1 },
-];
-export const RARITY_COLOR = { Common:'#cfe8d8', Uncommon:'#7ee2a0', Rare:'#69c8ff', Epic:'#c89aff', Legendary:'#ffd76a', Mythic:'#ff9ad5' };

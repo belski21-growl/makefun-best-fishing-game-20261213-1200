@@ -72,12 +72,35 @@ export class AudioEngine {
   hook() { this.tone(520, 0.18, 'triangle', 0.12, 880); this.splash(); }
   reel() { this.noise(0.09, 0.028, 2600); }
   warning() { this.tone(1560, 0.1, 'square', 0.035); }
-  snap() { this.noise(0.22, 0.2, 3200); this.tone(1400, 0.3, 'sawtooth', 0.05, 300); }
-  escape() { this.tone(660, 0.5, 'sine', 0.08, 330); this.splash(); }
-  catchFanfare(legend = false) {
-    const notes = legend ? [523, 659, 784, 1046, 1318] : [523, 659, 784, 1046];
-    notes.forEach((n, i) => this.tone(n, 0.65, 'triangle', 0.1, null, i * 0.13));
+  snap() {
+    // sharp line crack: bright noise burst, pitch whip down, dull rod thump
+    this.noise(0.1, 0.32, 4200); this.noise(0.3, 0.16, 2400, 0.03);
+    this.tone(2200, 0.22, 'sawtooth', 0.07, 240);
+    this.tone(120, 0.4, 'sine', 0.12, 55, 0.02);
     this.splash(true);
+  }
+  escape() { this.tone(660, 0.55, 'sine', 0.08, 300); this.noise(0.5, 0.1, 800, 0.08); }
+  catchFanfare(rarity = 'Common') {
+    // distinct voice per catch class
+    const voices = {
+      Common:    { notes: [523, 659], type: 'triangle', gain: 0.08, gap: 0.12 },
+      Uncommon:  { notes: [523, 659, 784], type: 'triangle', gain: 0.09, gap: 0.12 },
+      Rare:      { notes: [587, 880, 1174], type: 'sine', gain: 0.11, gap: 0.11 },
+      Epic:      { notes: [440, 659, 880, 1108], type: 'triangle', gain: 0.12, gap: 0.16 },
+      Legendary: { notes: [392, 523, 659, 784, 1046, 1318], type: 'triangle', gain: 0.13, gap: 0.14 },
+      Mythic:    { notes: [330, 494, 659, 988, 1318, 1568], type: 'sine', gain: 0.14, gap: 0.15 },
+    };
+    const v = voices[rarity] || voices.Common;
+    v.notes.forEach((n, i) => {
+      this.tone(n, 0.8, v.type, v.gain, null, i * v.gap);
+      this.tone(n * 2, 0.5, 'sine', v.gain * 0.35, null, i * v.gap + 0.03); // shimmer octave
+    });
+    if (rarity === 'Legendary' || rarity === 'Mythic') {
+      this.tone(98, 1.6, 'sine', 0.14, 65); // deep swell under the fanfare
+      this.noise(1.1, 0.07, 5200, 0.1); // sparkle wash
+    }
+    if (rarity === 'Epic') this.noise(0.7, 0.05, 3800, 0.08);
+    this.splash(rarity !== 'Common');
   }
   coin() { this.tone(1318, 0.14, 'square', 0.045); this.tone(1760, 0.24, 'square', 0.04, null, 0.09); }
   ui() { this.tone(740, 0.08, 'sine', 0.045); }

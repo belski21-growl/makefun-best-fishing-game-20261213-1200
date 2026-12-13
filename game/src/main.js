@@ -1,7 +1,7 @@
 // Realm of the Deep: game state, hybrid camera, fishing loop and UI wiring.
 import * as THREE from 'three';
 import { REGIONS, SPECIES, BAITS, GEAR, TIMES, WEATHERS, RARITY_COLOR } from './data.js';
-import { buildSky, buildWater, buildRegion, buildCharacter, buildFish, mat } from './world.js';
+import { buildSky, buildWater, buildRegion, buildCharacter, buildFish, mat, groundTexture } from './world.js';
 import { AudioEngine } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -51,12 +51,21 @@ addEventListener('resize', resize); resize();
 
 const sun = new THREE.DirectionalLight(0xfff2d0, 2.6);
 sun.position.set(45, 62, -55); sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-sun.shadow.camera.left = -45; sun.shadow.camera.right = 45;
-sun.shadow.camera.top = 45; sun.shadow.camera.bottom = -45;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -48; sun.shadow.camera.right = 48;
+sun.shadow.camera.top = 48; sun.shadow.camera.bottom = -48;
+sun.shadow.camera.near = 5; sun.shadow.camera.far = 220;
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
 scene.add(sun);
 scene.add(new THREE.HemisphereLight(0xbfe8ff, 0x3a5a44, 0.95));
 const fill = new THREE.DirectionalLight(0x9ad8e8, 0.5); fill.position.set(-40, 25, 50); scene.add(fill);
+// warm rim from the low sun side, separates character and trees from the backdrop
+const rim = new THREE.DirectionalLight(0xffb878, 0.85); rim.position.set(-55, 18, -70); scene.add(rim);
+// dock lantern pools of warm light
+for (const lz of [6, -3, -12]) {
+  const lampLight = new THREE.PointLight(0xffb84d, 14, 17, 1.9);
+  lampLight.position.set(0, 3.6, lz); scene.add(lampLight);
+}
 
 const sky = buildSky(scene);
 let region = REGIONS.find(r => r.id === save.region) || REGIONS[0];
@@ -64,8 +73,10 @@ let waterKit = buildWater(region); scene.add(waterKit.water);
 let regionGroup = buildRegion(region); scene.add(regionGroup);
 
 // underwater floor with plants so the shallows read as depth, not a plane
+const floorTex = groundTexture('#7d8f68', ['#5c7050', '#97a87c', '#6b7f5e', '#a8b48a'], 2024);
+floorTex.repeat.set(30, 30);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(420, 420),
-  mat(0x8a9a72, 1));
+  new THREE.MeshStandardMaterial({ map: floorTex, roughness: 1 }));
 floor.rotation.x = -Math.PI / 2; floor.position.set(0, -3.4, -70); scene.add(floor);
 const weedGroup = new THREE.Group(); scene.add(weedGroup);
 for (let i = 0; i < 55; i++) {
@@ -94,7 +105,7 @@ const rain = (() => {
 
 // ---------- character, rod, line, bobber ----------
 const player = buildCharacter();
-player.position.set(0.6, 1.2, -4.5); player.rotation.y = Math.PI; player.scale.setScalar(1.14); scene.add(player);
+player.position.set(0.6, 1.2, -4.5); player.rotation.y = 0; player.scale.setScalar(1.14); scene.add(player);
 const P = player.userData.parts;
 const rodGroup = new THREE.Group(); scene.add(rodGroup);
 const rodSegments = [];
@@ -105,6 +116,15 @@ for (let i = 0; i < 7; i++) {
 }
 const reelMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.12, 14), mat(0xc8a44a, 0.35));
 reelMesh.rotation.x = Math.PI / 2; rodGroup.add(reelMesh);
+const reelSpool = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.16, 14), mat(0x8a6a34, 0.4));
+reelSpool.rotation.x = Math.PI / 2; rodGroup.add(reelSpool);
+const rodGuides = [];
+for (let i = 0; i < 5; i++) {
+  const guide = new THREE.Mesh(new THREE.TorusGeometry(0.075 - i * 0.011, 0.013, 6, 14), mat(0xd8c48a, 0.35));
+  rodGroup.add(guide); rodGuides.push(guide);
+}
+const rodHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.07, 0.85, 10), mat(0xc8a878, 0.85));
+rodGroup.add(rodHandle);
 const lineGeo = new THREE.BufferGeometry().setFromPoints(new Array(24).fill(0).map(() => new THREE.Vector3()));
 const lineMesh = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xf4f8ff, transparent: true, opacity: 0.95 }));
 lineMesh.frustumCulled = false; scene.add(lineMesh);
@@ -120,10 +140,114 @@ for (let i = 0; i < 8; i++) {
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.16; scene.add(ring);
   rings.push({ mesh: ring, t: 99 });
 }
+// droplet burst particles for splashes and leaping fish
+const droplets = (() => {
+  const n = 420, pos = new Float32Array(n * 3), vel = new Float32Array(n * 3), life = new Float32Array(n);
+  for (let i = 0; i < n; i++) pos[i * 3 + 1] = -50;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xeafcff, size: 0.17,
+    transparent: true, opacity: 0.92, depthWrite: false }));
+  pts.frustumCulled = false; scene.add(pts);
+  return { pts, pos, vel, life, cursor: 0, n };
+})();
+function burstDroplets(pos, count, power) {
+  for (let k = 0; k < count; k++) {
+    const i = droplets.cursor; droplets.cursor = (droplets.cursor + 1) % droplets.n;
+    droplets.pos[i * 3] = pos.x + rand(-0.25, 0.25);
+    droplets.pos[i * 3 + 1] = 0.25;
+    droplets.pos[i * 3 + 2] = pos.z + rand(-0.25, 0.25);
+    const a = rand(0, Math.PI * 2), sp = rand(0.4, 1.7) * power;
+    droplets.vel[i * 3] = Math.cos(a) * sp;
+    droplets.vel[i * 3 + 1] = rand(2.2, 4.6) * power;
+    droplets.vel[i * 3 + 2] = Math.sin(a) * sp;
+    droplets.life[i] = rand(0.45, 0.85);
+  }
+}
 function splashAt(pos, big = false) {
   const r = rings.find(r => r.t > 1) || rings[0];
   r.t = 0; r.big = big; r.mesh.position.set(pos.x, 0.16, pos.z);
+  burstDroplets(pos, big ? 64 : 26, big ? 1.25 : 0.8);
   audio.splash(big);
+}
+
+// ---------- catch / break effects, tiered by fish class ----------
+const FX = { shake: 0, slowmo: 0, recoil: 0, snapT: 99, snapFrom: new THREE.Vector3(), escapeTrail: [] };
+const sparkles = (() => {
+  const n = 700, pos = new Float32Array(n * 3), vel = new Float32Array(n * 3);
+  const col = new Float32Array(n * 3), life = new Float32Array(n);
+  for (let i = 0; i < n; i++) pos[i * 3 + 1] = -60;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.13, vertexColors: true,
+    transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false }));
+  pts.frustumCulled = false; scene.add(pts);
+  return { pts, pos, vel, col, life, cursor: 0, n };
+})();
+function burstSparkles(pos, count, colors, power = 1, up = 3.2) {
+  const c = new THREE.Color();
+  for (let k = 0; k < count; k++) {
+    const i = sparkles.cursor; sparkles.cursor = (sparkles.cursor + 1) % sparkles.n;
+    sparkles.pos[i * 3] = pos.x + rand(-0.4, 0.4);
+    sparkles.pos[i * 3 + 1] = Math.max(0.3, pos.y) + rand(-0.2, 0.5);
+    sparkles.pos[i * 3 + 2] = pos.z + rand(-0.4, 0.4);
+    const a = rand(0, Math.PI * 2), sp = rand(0.6, 3.4) * power;
+    sparkles.vel[i * 3] = Math.cos(a) * sp;
+    sparkles.vel[i * 3 + 1] = rand(1.4, up) * power;
+    sparkles.vel[i * 3 + 2] = Math.sin(a) * sp;
+    c.set(colors[k % colors.length]);
+    sparkles.col[i * 3] = c.r; sparkles.col[i * 3 + 1] = c.g; sparkles.col[i * 3 + 2] = c.b;
+    sparkles.life[i] = rand(0.7, 1.7);
+  }
+  sparkles.pts.geometry.attributes.color.needsUpdate = true;
+}
+const lightRings = [];
+for (let i = 0; i < 5; i++) {
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 44),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.22; scene.add(ring);
+  lightRings.push({ mesh: ring, t: 99, max: 8 });
+}
+function lightRingAt(pos, color, max = 8) {
+  const r = lightRings.find(r => r.t > 1.6) || lightRings[0];
+  r.t = 0; r.max = max; r.mesh.material.color.set(color);
+  r.mesh.position.set(pos.x, 0.22, pos.z);
+}
+// god-ray cone shown over legendary catches
+const godRays = new THREE.Group();
+for (let i = 0; i < 7; i++) {
+  const ray = new THREE.Mesh(new THREE.ConeGeometry(0.34 + (i % 3) * 0.18, 13, 8, 1, true),
+    new THREE.MeshBasicMaterial({ color: i % 2 ? 0x9874c7 : 0xffd76a, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  const a = i / 7 * Math.PI * 2;
+  ray.position.set(Math.cos(a) * 1.7, 7.5, Math.sin(a) * 1.7);
+  ray.rotation.z = Math.cos(a) * 0.24; ray.rotation.x = -Math.sin(a) * 0.24;
+  godRays.add(ray);
+}
+godRays.visible = false; scene.add(godRays);
+let godRaysT = 99;
+const CATCH_FX = {
+  Common:    { splash: false, sparkles: 0,   colors: [0xeafcff], ring: 0,        shake: 0,    slowmo: 0,    rays: false, frame: '' },
+  Uncommon:  { splash: false, sparkles: 26,  colors: [0x7ee2a0, 0xeafcff], ring: 0x7ee2a0, shake: 0, slowmo: 0, rays: false, frame: '' },
+  Rare:      { splash: true,  sparkles: 90,  colors: [0x69c8ff, 0xbfe8ff, 0xffffff], ring: 0x69c8ff, shake: 0.12, slowmo: 0, rays: false, frame: 'rare' },
+  Epic:      { splash: true,  sparkles: 190, colors: [0xc89aff, 0x9874c7, 0xffe8ff], ring: 0xc89aff, shake: 0.22, slowmo: 0.85, rays: false, frame: 'epic' },
+  Legendary: { splash: true,  sparkles: 380, colors: [0xffd76a, 0x9874c7, 0xffffff, 0xff9ad5], ring: 0xffd76a, shake: 0.4, slowmo: 1.15, rays: true, frame: 'legendary' },
+  Mythic:    { splash: true,  sparkles: 520, colors: [0xffd76a, 0xff9ad5, 0x9874c7, 0xffffff], ring: 0xff9ad5, shake: 0.55, slowmo: 1.35, rays: true, frame: 'legendary' },
+};
+function catchEffects(sp, pos) {
+  const fx = CATCH_FX[sp.rarity] || CATCH_FX.Common;
+  if (fx.splash) splashAt(pos, true); else burstDroplets(pos, 22, 0.85);
+  if (fx.sparkles) burstSparkles(pos, fx.sparkles, fx.colors, sp.legend ? 1.5 : 1.05, sp.legend ? 5.2 : 3.6);
+  if (fx.ring) { lightRingAt(pos, fx.ring, sp.legend ? 15 : 9); if (sp.legend) lightRingAt(pos, 0x9874c7, 10); }
+  FX.shake = Math.max(FX.shake, fx.shake);
+  FX.slowmo = Math.max(FX.slowmo, fx.slowmo);
+  if (fx.rays) {
+    godRays.position.set(pos.x, 0, pos.z);
+    godRays.visible = true; godRaysT = 0;
+  }
+  return fx;
 }
 // ambient fish shadows cruising under the surface
 const cruisers = [];
@@ -141,7 +265,7 @@ const audio = new AudioEngine();
 const G = {
   mode: 'menu', // menu | explore | fishing | casting | waiting | bite | fight | catch
   timeIdx: 0, weather: 'Clear', yaw: 0.32, pitch: 0.34, camDist: 13,
-  playerYaw: Math.PI, walkPhase: 0, moving: false,
+  playerYaw: 0, walkPhase: 0, moving: false,
   castPower: 0, charging: false, castFrom: new THREE.Vector3(), bobberPos: new THREE.Vector3(),
   bobberVel: new THREE.Vector3(), flying: false,
   waitT: 0, biteAt: 0, biteWindow: 0, nibbles: 0, hooked: null,
@@ -216,8 +340,9 @@ function advanceTime() {
 }
 
 // ---------- HUD ----------
-function showBanner(title, sub) {
+function showBanner(title, sub, cls = '') {
   $('bannerTitle').textContent = title; $('bannerSub').textContent = sub || '';
+  $('banner').className = cls;
   $('banner').style.opacity = 1; G.bannerT = 3.2;
 }
 function toast(text) {
@@ -447,10 +572,29 @@ function endFight(outcome) {
   if (G.resolved) return; G.resolved = true;
   $('fightMeter').style.display = 'none';
   if (outcome === 'landed') { presentCatch(); return; }
-  if (catchFish) { splashAt(catchFish.position, true); scene.remove(catchFish); catchFish = null; }
+  const fishPos = catchFish ? catchFish.position.clone() : G.bobberPos.clone();
+  if (outcome === 'break') {
+    // line snaps: loose end whips back, rod recoils, screen shakes, fish bolts
+    FX.snapT = 0; FX.snapFrom.copy(fishPos); FX.recoil = 1; FX.shake = Math.max(FX.shake, 0.5);
+    splashAt(fishPos, true);
+    burstSparkles(fishPos, 40, [0xffffff, 0xffd76a], 0.9, 3);
+    bobber.visible = true;
+    G.bobberPos.copy(fishPos); G.bobberPos.y = 0.4;
+    G.bobberVel.set(rand(-2, 2), 6.5, rand(2, 5)); G.flying = false;
+    audio.snap();
+    showBanner('LINE BREAK!', 'Ease off when the needle hits red', 'danger');
+  } else {
+    // escape: splash, then ripples trailing away as the fish runs deep
+    splashAt(fishPos, true);
+    FX.escapeTrail = [0, 1, 2, 3].map(i => ({
+      t: -i * 0.32,
+      pos: fishPos.clone().add(new THREE.Vector3(G.fishDir * i * 3.4, 0, -i * 4.6)),
+    }));
+    audio.escape();
+    showBanner('FISH ESCAPED', 'Too little pressure lets it recover and shake free', 'danger');
+  }
+  if (catchFish) { scene.remove(catchFish); catchFish = null; }
   G.mode = 'fishing'; G.hooked = null;
-  if (outcome === 'break') { audio.snap(); showBanner('LINE BROKEN', 'Ease off when the needle hits red'); }
-  else { audio.escape(); showBanner('IT ESCAPED', 'Too little pressure lets it recover and shake free'); }
   refreshHud();
 }
 function presentCatch() {
@@ -461,9 +605,14 @@ function presentCatch() {
   const value = Math.round(sp.value * (0.55 + sizeRoll * 1.5));
   G.lastCatch = { sp, kg, cm, value, isNew: !save.journal[sp.id] };
   G.mode = 'catch';
+  // class effects fire at the water where the fish was landed
+  const fx = catchEffects(sp, catchFish.position.clone());
+  $('catchSheet').className = 'sheet panel ' + fx.frame;
+  
   // presentation: fish lifted beside the angler, line still attached
   catchFish.position.set(player.position.x - 4.9, 2.7, player.position.z - 3.2);
   catchFish.rotation.set(0, 0.25, 0.18);
+  if (sp.legend) catchFish.scale.multiplyScalar(1.18);
   $('catchNew').textContent = G.lastCatch.isNew ? '✦ NEW SPECIES DISCOVERED ✦' : '';
   $('catchName').textContent = sp.name;
   $('catchRarity').textContent = sp.rarity;
@@ -475,7 +624,7 @@ function presentCatch() {
     ? 'A legend of the deep, landed by reading the water. The journal will remember this.'
     : `Caught in ${region.name} on ${baitOf().name}, ${TIMES[G.timeIdx].toLowerCase()}, ${G.weather.toLowerCase()} skies.`;
   $('catchOverlay').classList.add('open');
-  audio.catchFanfare(sp.legend);
+  audio.catchFanfare(sp.rarity);
   refreshHud();
 }
 function resolveCatch(keep) {
@@ -629,6 +778,7 @@ function poseCharacter(t, dt) {
   if (G.charging) bend = 0.12 + G.castPower * 0.55;
   if (G.mode === 'fight') bend = 0.25 + G.tension * 0.85;
   if (G.mode === 'catch') bend = 0.5;
+  if (FX.recoil > 0) bend = Math.max(0.02, bend - Math.sin(FX.recoil * Math.PI) * 0.85); // rod springs back
   if (fishingPose) {
     const reelShake = G.mode === 'fight' && G.keys.Space ? Math.sin(t * 26) * 0.09 : 0;
     P.armR.shoulder.rotation.set(-1.15 - bend * 0.35, 0, -0.25);
@@ -656,13 +806,26 @@ function poseCharacter(t, dt) {
   });
   reelMesh.position.copy(curve.getPoint(0.16)).add(new THREE.Vector3(0.16, -0.14, 0));
   reelMesh.rotation.z = G.mode === 'fight' && G.keys.Space ? t * 14 : 0;
+  reelSpool.position.copy(reelMesh.position);
+  rodGuides.forEach((guide, i) => {
+    const p = curve.getPoint(0.34 + i * 0.155);
+    guide.position.copy(p).add(new THREE.Vector3(0, -0.07, 0));
+  });
+  const handleA = curve.getPoint(0), handleB = curve.getPoint(0.14);
+  rodHandle.position.copy(handleA).lerp(handleB, 0.5);
+  rodHandle.lookAt(handleB); rodHandle.rotateX(Math.PI / 2);
+  rodHandle.scale.y = handleA.distanceTo(handleB) / 0.85;
   // line from rod tip to bobber / fish with a sag that tightens under tension
+  const snapping = FX.snapT < 1.1;
   const target = G.mode === 'fight' && catchFish ? catchFish.position
     : G.mode === 'catch' && catchFish ? catchFish.position.clone().add(new THREE.Vector3(0, 0.4, 0))
-    : bobber.visible ? G.bobberPos : null;
+    : snapping ? FX.snapFrom.clone().lerp(tip, Math.min(1, FX.snapT * 1.6))
+        .add(new THREE.Vector3(Math.sin(FX.snapT * 22) * (1 - FX.snapT) * 1.6, Math.sin(FX.snapT * 9) * (1 - FX.snapT) * 2.2, 0))
+    : bobber.visible && G.mode !== 'fishing' ? G.bobberPos : null;
   lineMesh.visible = !!target;
   if (target) {
-    const sag = G.mode === 'fight' ? clamp(1.6 - G.tension * 1.7, 0.05, 1.6) : 0.85;
+    const sag = snapping ? 0.25 + FX.snapT * 1.3
+      : G.mode === 'fight' ? clamp(1.6 - G.tension * 1.7, 0.05, 1.6) : 0.85;
     const mid = tip.clone().lerp(target, 0.5); mid.y -= sag;
     const lineCurve = new THREE.QuadraticBezierCurve3(tip, mid, target);
     const pos = lineGeo.attributes.position;
@@ -677,7 +840,8 @@ const clock = new THREE.Clock();
 let elapsed = 0, minimapT = 0;
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.1) * (params.get('fast') ? 5 : 1);
+  let dt = Math.min(clock.getDelta(), 0.1) * (params.get('fast') ? 5 : 1);
+  if (FX.slowmo > 0) { FX.slowmo -= dt; dt *= 0.32; } // epic and legendary slow moment
   elapsed += dt; const t = elapsed;
   waterKit.uniforms.time.value = t;
   motes.rotation.y = t * 0.008;
@@ -692,6 +856,55 @@ function animate() {
     r.t += dt; const s = 1 + r.t * (r.big ? 7 : 4.2);
     r.mesh.scale.set(s, s, 1); r.mesh.material.opacity = Math.max(0, 0.75 - r.t * 0.55);
   });
+  for (let i = 0; i < droplets.n; i++) {
+    if (droplets.life[i] <= 0) continue;
+    droplets.life[i] -= dt;
+    droplets.vel[i * 3 + 1] -= dt * 11;
+    droplets.pos[i * 3] += droplets.vel[i * 3] * dt;
+    droplets.pos[i * 3 + 1] += droplets.vel[i * 3 + 1] * dt;
+    droplets.pos[i * 3 + 2] += droplets.vel[i * 3 + 2] * dt;
+    if (droplets.life[i] <= 0 || droplets.pos[i * 3 + 1] < 0) droplets.pos[i * 3 + 1] = -50;
+  }
+  droplets.pts.geometry.attributes.position.needsUpdate = true;
+  for (let i = 0; i < sparkles.n; i++) {
+    if (sparkles.life[i] <= 0) continue;
+    sparkles.life[i] -= dt;
+    sparkles.vel[i * 3 + 1] -= dt * 3.4; // gentle fall, embers not rain
+    sparkles.vel[i * 3] *= 1 - dt * 0.7; sparkles.vel[i * 3 + 2] *= 1 - dt * 0.7;
+    sparkles.pos[i * 3] += sparkles.vel[i * 3] * dt;
+    sparkles.pos[i * 3 + 1] += sparkles.vel[i * 3 + 1] * dt;
+    sparkles.pos[i * 3 + 2] += sparkles.vel[i * 3 + 2] * dt;
+    if (sparkles.life[i] <= 0) sparkles.pos[i * 3 + 1] = -60;
+  }
+  sparkles.pts.geometry.attributes.position.needsUpdate = true;
+  lightRings.forEach(r => {
+    if (r.t > 1.6) { r.mesh.material.opacity = 0; return; }
+    r.t += dt; const s = 1 + r.t * r.max;
+    r.mesh.scale.set(s, s, 1);
+    r.mesh.material.opacity = Math.max(0, 0.85 - r.t * 0.55);
+  });
+  if (godRays.visible) {
+    godRaysT += dt;
+    godRays.rotation.y = godRaysT * 0.35;
+    const fade = godRaysT < 0.4 ? godRaysT / 0.4 : Math.max(0, 1 - (godRaysT - 2.2) / 1.4);
+    godRays.children.forEach((ray, i) => { ray.material.opacity = fade * (0.045 + (i % 3) * 0.022); });
+    if (godRaysT > 3.8) godRays.visible = false;
+  }
+  if (FX.escapeTrail.length) {
+    FX.escapeTrail.forEach(step => {
+      const before = step.t; step.t += dt;
+      if (before < 0 && step.t >= 0) splashAt(step.pos, false);
+    });
+    FX.escapeTrail = FX.escapeTrail.filter(step => step.t < 0.2);
+  }
+  if (FX.snapT < 1.4) FX.snapT += dt;
+  if (FX.recoil > 0) FX.recoil = Math.max(0, FX.recoil - dt * 2.6);
+  if (bobber.visible && G.mode === 'fishing' && G.bobberVel.lengthSq() > 0.1) {
+    // bobber flung by the snap, arcs and settles, then fades from play
+    G.bobberVel.y -= dt * 12;
+    G.bobberPos.addScaledVector(G.bobberVel, dt);
+    if (G.bobberPos.y <= 0.12) { G.bobberPos.y = 0.12; G.bobberVel.set(0, 0, 0); splashAt(G.bobberPos); }
+  }
   cruisers.forEach((c, i) => {
     c.angle += dt * c.speed * 0.32;
     c.mesh.position.set(c.cx + Math.cos(c.angle) * c.r, -0.85 + Math.sin(t * 1.3 + i) * 0.16, c.cz + Math.sin(c.angle) * c.r * 0.55);
@@ -716,11 +929,16 @@ function animate() {
       // dock is narrow: off the dock ends, keep to the shore
       if (player.position.z < 6 && Math.abs(player.position.x) > 3.2) player.position.x = Math.sign(player.position.x) * 3.2;
       player.position.y = player.position.z < 12.5 ? 1.2 : 0.85;
-      G.playerYaw = Math.atan2(move.x, move.z);
+      // model faces local -z, so yaw must point that forward along the move vector
+      G.playerYaw = Math.atan2(-move.x, -move.z);
       G.moving = true; G.walkPhase += dt * speed * 1.9;
     }
   }
-  player.rotation.y += ((G.mode === 'explore' ? G.playerYaw : Math.PI) - player.rotation.y) * Math.min(1, dt * 7);
+  // fishing pose faces the water (-z = yaw 0); shortest-arc turn, never a spin
+  const targetYaw = G.mode === 'explore' ? G.playerYaw : 0;
+  let yawDiff = targetYaw - player.rotation.y;
+  yawDiff = Math.atan2(Math.sin(yawDiff), Math.cos(yawDiff));
+  player.rotation.y += yawDiff * Math.min(1, dt * 8);
 
   // casting charge and bobber flight
   if (G.charging) {
@@ -808,7 +1026,13 @@ function animate() {
   }
   const blend = 1 - Math.pow(0.0018, dt);
   G.camPos.lerp(targetPos, blend); G.camLook.lerp(targetLook, blend);
-  camera.position.copy(G.camPos); camera.lookAt(G.camLook);
+  camera.position.copy(G.camPos);
+  if (FX.shake > 0.003) {
+    camera.position.x += rand(-1, 1) * FX.shake * 0.34;
+    camera.position.y += rand(-1, 1) * FX.shake * 0.26;
+    FX.shake *= Math.pow(0.02, dt);
+  }
+  camera.lookAt(G.camLook);
 
   minimapT -= dt;
   if (minimapT <= 0) { minimapT = 0.12; drawMinimap(); }
@@ -846,6 +1070,8 @@ function stageShot(name) {
     catchFish = buildFish(G.hooked, 1.55); scene.add(catchFish);
     G.lastCatch = null;
     presentCatch();
+    catchEffects(G.hooked, catchFish.position.clone()); // rays and sparkles around the presented fish
+    FX.slowmo = 0; FX.shake = 0;
     // fixed legendary numbers for a readable presentation
     $('catchKg').textContent = '184.0 kg'; $('catchCm').textContent = '462 cm'; $('catchValue').textContent = '🪙 4,850';
   } else if (name === 'journal') {
@@ -862,6 +1088,7 @@ function stageShot(name) {
 
 // logic self-test hook for automated verification
 window.__realm = { G, renderer, scene, save: () => save, fightStep, pickSpecies, eligibleSpecies, SPECIES, BAITS, GEAR, REGIONS,
+  FX, CATCH_FX, catchEffects, endFight, hookFish, player, camera,
   setHooked: sp => { G.hooked = sp; G.staminaMax = sp.stamina; G.stamina = sp.stamina; G.distance = 30; G.tension = 0.4; G.surge = 0; G.surgeT = 99; G.fishPhase = 0; } };
 
 setRegion(save.region, false);

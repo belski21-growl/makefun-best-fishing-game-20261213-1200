@@ -62,6 +62,9 @@
     text-shadow: 0 3px 18px rgba(0,0,0,.75); opacity: 0; transition: opacity .35s; }
   #banner h2 { font-size: 38px; letter-spacing: 3px; }
   #banner p { font-size: 17px; color: #d8f2ec; margin-top: 4px; }
+  #banner.danger h2 { color: #ff5a4a; font-size: 46px; text-shadow: 0 0 34px rgba(255,60,40,.75), 0 3px 18px rgba(0,0,0,.8); }
+  #banner.danger p { color: #ffc9c0; }
+  #banner.legend h2 { color: #ffd76a; text-shadow: 0 0 36px rgba(255,200,80,.8), 0 3px 18px rgba(0,0,0,.8); }
   #castMeter, #fightMeter { position: absolute; left: 50%; transform: translateX(-50%); width: 460px;
     padding: 12px 18px 14px; text-align: center; }
   #castMeter { bottom: 178px; }
@@ -106,6 +109,13 @@
   #menuSheet .btns button { padding: 13px; font-size: 17px; letter-spacing: 1px; }
   #catchSheet { text-align: center; width: min(500px, 94vw); margin-left: 430px; }
   #catchSheet h2 { font-size: 38px; }
+  #catchSheet.rare { border: 1.5px solid rgba(105,200,255,.85); box-shadow: 0 0 44px rgba(80,170,255,.4), inset 0 0 30px rgba(80,170,255,.14); }
+  #catchSheet.epic { border: 2px solid rgba(200,154,255,.9); box-shadow: 0 0 58px rgba(170,110,255,.5), inset 0 0 36px rgba(170,110,255,.18); }
+  #catchSheet.legendary { border: 2.5px solid #ffd76a;
+    background: linear-gradient(165deg, rgba(46,32,72,.94), rgba(16,30,52,.94) 55%, rgba(52,36,16,.94));
+    box-shadow: 0 0 84px rgba(255,200,80,.55), 0 0 140px rgba(151,116,199,.45), inset 0 0 44px rgba(255,215,106,.2); }
+  #catchSheet.legendary h2 { background: linear-gradient(180deg,#fff8e2,#ffd76a 65%,#c89aff);
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
   #catchStats { display: flex; justify-content: center; gap: 26px; margin: 14px 0 6px; }
   #catchStats div b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
   #catchStats div span { font-size: 10.5px; letter-spacing: 2px; color: #a8d8d2; text-transform: uppercase; }

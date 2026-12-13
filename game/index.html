@@ -54,10 +54,12 @@
   #quest p { font-family: var(--font-flavour); font-style: italic; font-size: 15px; margin-top: 3px; line-height: 1.35; }
   #quest .bar { height: 7px; border-radius: 4px; background: rgba(255,255,255,.16); margin-top: 7px; overflow: hidden; }
   #quest .bar i { display: block; height: 100%; background: linear-gradient(90deg,#69d5d0,#ffd76a); border-radius: 4px; }
-  #regionCard { position: absolute; top: 92px; left: 16px; padding: 10px 15px; }
+  #regionCard { position: absolute; top: 92px; left: 16px; padding: 10px 15px;
+    width: min(348px, 34vw); box-sizing: border-box; }
   #regionCard h2 { font-size: 23px; letter-spacing: 1.2px; font-variant: small-caps; }
   #regionCard p { font-family: var(--font-flavour); font-style: italic; font-size: 13.5px; color: #bfe3de; margin-top: 2px; }
-  #regionCard .env { margin-top: 6px; font-family: var(--font-label); font-size: 12px; font-weight: 600; letter-spacing: .6px; color: #ffd98a; }
+  #regionCard .env { margin-top: 6px; font-family: var(--font-label); font-size: 12px; font-weight: 600;
+    letter-spacing: .6px; line-height: 1.5; color: #ffd98a; overflow-wrap: break-word; }
   #minimap { position: absolute; right: 16px; top: 218px; width: 132px; height: 132px; border-radius: 50%;
     border: 2px solid rgba(216,179,107,.65); box-shadow: 0 8px 26px rgba(0,0,0,.45); }
   #bottombar { position: absolute; left: 16px; right: 16px; bottom: 14px; display: flex;
@@ -72,8 +74,10 @@
     padding: 10px 22px; font-family: var(--font-head); font-size: 17.5px; letter-spacing: .8px; text-align: center; white-space: nowrap; }
   #prompt b { color: #ffd76a; }
   #banner { position: absolute; left: 50%; top: 21%; transform: translateX(-50%); text-align: center;
+    width: min(600px, 47vw); pointer-events: none;
     text-shadow: 0 3px 18px rgba(0,0,0,.75); opacity: 0; transition: opacity .35s; }
-  #banner h2 { font-size: 42px; letter-spacing: 4.5px; font-variant: small-caps; }
+  #banner h2 { font-size: 42px; letter-spacing: 4.5px; font-variant: small-caps; line-height: 1.08; }
+  body:has(.overlay.open) #prompt, body:has(.overlay.open) #toast { display: none !important; }
   #banner p { font-family: var(--font-flavour); font-style: italic; font-size: 18.5px; letter-spacing: .4px; color: #d8f2ec; margin-top: 4px; }
   #banner.danger h2 { color: #ff5a4a; font-size: 46px; text-shadow: 0 0 34px rgba(255,60,40,.75), 0 3px 18px rgba(0,0,0,.8); }
   #banner.danger p { color: #ffc9c0; }

@@ -132,6 +132,15 @@ const reelMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.12, 14)
 reelMesh.rotation.x = Math.PI / 2; rodGroup.add(reelMesh);
 const reelSpool = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.16, 14), mat(0x8a6a34, 0.4));
 reelSpool.rotation.x = Math.PI / 2; rodGroup.add(reelSpool);
+// spinning-reel body, stem and the crank arm + knob the left hand turns
+const reelBody = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), mat(0x2e3a44, 0.4));
+reelBody.scale.set(0.8, 1.15, 1.25); rodGroup.add(reelBody);
+const reelStem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.3, 8), mat(0x2e3a44, 0.4));
+rodGroup.add(reelStem);
+const crankArm = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.3, 8), mat(0xc8a44a, 0.35));
+rodGroup.add(crankArm);
+const crankKnob = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.13, 4, 10), mat(0x3a2e22, 0.7));
+rodGroup.add(crankKnob);
 const rodGuides = [];
 for (let i = 0; i < 5; i++) {
   const guide = new THREE.Mesh(new THREE.TorusGeometry(0.075 - i * 0.011, 0.013, 6, 14), mat(0xd8c48a, 0.35));
@@ -280,7 +289,8 @@ const G = {
   mode: 'menu', // menu | explore | fishing | casting | waiting | bite | fight | catch
   timeIdx: 0, weather: 'Clear', yaw: 0.32, pitch: 0.34, camDist: 13,
   playerYaw: 0, walkPhase: 0, moving: false,
-  castPower: 0, charging: false, castFrom: new THREE.Vector3(), bobberPos: new THREE.Vector3(),
+  castPower: 0, charging: false, castAnim: 9, hookAnim: 9, landAnim: 9, reelAngle: 0.6,
+  castFrom: new THREE.Vector3(), bobberPos: new THREE.Vector3(),
   bobberVel: new THREE.Vector3(), flying: false,
   waitT: 0, biteAt: 0, biteWindow: 0, nibbles: 0, hooked: null,
   tension: 0, stamina: 100, staminaMax: 100, distance: 0, fishDir: 0, fishPhase: 0,
@@ -550,9 +560,10 @@ function releaseCast() {
   const dir = new THREE.Vector3(Math.sin(G.playerYaw + Math.PI), 0, Math.cos(G.playerYaw + Math.PI));
   // cast toward open water (-z) with a little aim from camera yaw
   const aim = new THREE.Vector3(Math.sin(G.yaw) * 0.35, 0, -1).normalize();
-  G.bobberPos.copy(player.position).add(new THREE.Vector3(0, 2.6, 0));
+  // bobber leaves from the rod tip at the top of the forward whip
+  G.bobberPos.copy(player.position).add(new THREE.Vector3(0.65, 3.55, -1.5));
   G.bobberVel.copy(aim).multiplyScalar(dist * 0.62); G.bobberVel.y = 5.5 + power * 4.5;
-  G.castDist = dist; G.flying = true; G.mode = 'casting';
+  G.castDist = dist; G.flying = true; G.mode = 'casting'; G.castAnim = 0;
   bobber.visible = true; audio.cast(); refreshHud();
 }
 function landBobber() {
@@ -573,7 +584,7 @@ function triggerBite() {
 function hookFish() {
   $('biteFlash').style.display = 'none';
   const sp = G.hooked;
-  G.mode = 'fight'; G.resolved = false;
+  G.mode = 'fight'; G.resolved = false; G.hookAnim = 0;
   G.staminaMax = sp.stamina; G.stamina = sp.stamina;
   G.distance = clamp(G.castDist, 12, 46); G.tension = 0.42; G.fishDir = 0; G.surge = 0; G.surgeT = rand(1.2, 2.4);
   if (catchFish) scene.remove(catchFish);
@@ -626,7 +637,7 @@ function presentCatch() {
   const cm = Math.round(lerp(sp.cm[0], sp.cm[1], sizeRoll));
   const value = Math.round(sp.value * (0.55 + sizeRoll * 1.5));
   G.lastCatch = { sp, kg, cm, value, isNew: !save.journal[sp.id] };
-  G.mode = 'catch';
+  G.mode = 'catch'; G.landAnim = 0;
   // class effects fire at the water where the fish was landed
   const fx = catchEffects(sp, catchFish.position.clone());
   $('catchSheet').className = 'sheet panel ' + fx.frame;
@@ -784,88 +795,221 @@ function drawMinimap() {
 }
 
 // ---------- character and rod animation ----------
-function rodTipWorld(bend) {
-  const hand = new THREE.Vector3(player.position.x + 0.55, player.position.y + 1.85, player.position.z - 0.55);
-  const reach = 4.4;
-  const tip = hand.clone().add(new THREE.Vector3(Math.sin(G.yaw) * 0.8, 1.55 - bend * 1.5, -reach));
-  return { hand, tip };
+// The model faces local -z. Arm/leg meshes hang along -y, so a POSITIVE
+// shoulder/hip rotation.x swings the limb FORWARD (-z) and a negative one
+// throws it behind the back. The old pose used negative angles, which is
+// why the reeling hand ended up behind the torso. Arms are now solved with
+// two-bone IK onto real targets: right hand on the rod grip, left hand on
+// the butt while casting and on the spinning-reel crank knob afterwards.
+const DOWN = new THREE.Vector3(0, -1, 0);
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
+const _q1 = new THREE.Quaternion();
+const easeOut = x => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+const easeInOut = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+
+function solveArm(arm, side, targetWorld) {
+  // target in torso space (uniform scale, so lengths stay in model units)
+  const target = P.torso.worldToLocal(targetWorld.clone());
+  const shoulderPos = arm.shoulder.position;
+  const toTarget = _v1.copy(target).sub(shoulderPos);
+  const L1 = 0.52, L2 = 0.52;
+  const d = clamp(toTarget.length(), 0.28, L1 + L2 - 0.02);
+  const dir = toTarget.normalize();
+  const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+  // elbow pole: down, out to the side and slightly back, like a real arm
+  const pole = _v2.set(side * 0.85, -1, 0.38);
+  pole.addScaledVector(dir, -pole.dot(dir));
+  if (pole.lengthSq() < 0.001) pole.set(side, 0, 0);
+  pole.normalize();
+  const elbowPos = _v3.copy(shoulderPos).addScaledVector(dir, a).addScaledVector(pole, h);
+  const upperDir = elbowPos.clone().sub(shoulderPos).normalize();
+  const foreDir = target.clone().sub(elbowPos).normalize();
+  arm.shoulder.quaternion.setFromUnitVectors(DOWN, upperDir);
+  _q1.copy(arm.shoulder.quaternion).invert();
+  arm.elbow.quaternion.setFromUnitVectors(DOWN, foreDir.applyQuaternion(_q1));
 }
+
+// Rod pose for the current state: grip point, pitch (radians above the
+// forward horizontal; > PI/2 means the tip is back over the shoulder) and
+// yaw. Cast = wind back during charge, whip forward on release with a
+// follow-through dip, then settle. Fight = rod up against the fish, pumped
+// down while cranking. Hook set and line-break recoil snap the tip up.
+function rodPose(t) {
+  const grip = new THREE.Vector3(player.position.x + 0.42, player.position.y + 1.78, player.position.z - 0.58);
+  let pitch = 0.52, yaw = 0.06, bend = 0.1;
+  if (G.mode === 'explore' || G.mode === 'menu') { pitch = 0.3; grip.y -= 0.35; grip.z += 0.3; }
+  if (G.charging) {
+    const w = easeInOut(G.castPower);
+    pitch = lerp(0.52, 2.05, w);            // tip sweeps back over the shoulder
+    yaw = lerp(0.06, 0.5, w);               // rod cocks to the right side
+    grip.y += w * 0.42; grip.z += w * 0.34; grip.x += w * 0.12;
+    bend = 0.1 + w * 0.3;
+  } else if (G.castAnim < 0.85) {
+    const k = G.castAnim / 0.85;
+    // fast whip forward (first 40%), follow-through dip, gentle settle
+    pitch = k < 0.4 ? lerp(2.05, 0.12, easeOut(k / 0.4))
+      : k < 0.62 ? lerp(0.12, -0.06, easeInOut((k - 0.4) / 0.22))
+      : lerp(-0.06, 0.52, easeInOut((k - 0.62) / 0.38));
+    yaw = lerp(0.5, 0.06, easeOut(Math.min(1, k / 0.5)));
+    grip.y += Math.sin(Math.min(1, k / 0.4) * Math.PI) * 0.3 - (k > 0.4 ? 0.12 : 0);
+    grip.z -= easeOut(Math.min(1, k / 0.45)) * 0.34;
+    bend = 0.42 * Math.sin(Math.min(1, k / 0.55) * Math.PI);
+  }
+  if (G.mode === 'waiting' || G.mode === 'bite') { pitch = 0.58 + Math.sin(t * 1.4) * 0.03; bend = 0.14; }
+  if (G.mode === 'fight') {
+    const reeling = !!G.keys.Space;
+    pitch = 0.78 + G.tension * 0.5 - (reeling ? 0.22 : 0); // pump: lift, then crank down
+    yaw = 0.06 + G.fishDir * (0.1 + G.surge * 0.22);
+    grip.x -= G.fishDir * G.surge * 0.14;
+    grip.y += G.tension * 0.16;
+    bend = 0.3 + G.tension * 0.95;
+  }
+  if (G.hookAnim < 0.5) { // hook set: sharp lift, then into the fight pose
+    const k = G.hookAnim / 0.5;
+    pitch += Math.sin(k * Math.PI) * 0.85;
+    grip.y += Math.sin(k * Math.PI) * 0.3; grip.z += Math.sin(k * Math.PI) * 0.18;
+    bend += Math.sin(k * Math.PI) * 0.4;
+  }
+  if (G.mode === 'catch') { pitch = 0.34; yaw = 0.3; grip.y -= 0.2; bend = 0.22; }
+  if (FX.recoil > 0) { // line break: rod springs up and back, then settles
+    const r = Math.sin(FX.recoil * Math.PI);
+    pitch += r * 0.9; grip.y += r * 0.34; grip.z += r * 0.2;
+    bend = Math.max(0.03, bend - r * 0.8);
+  }
+  const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+  return { grip, dir, pitch, yaw, bend };
+}
+
 function poseCharacter(t, dt) {
+  G.castAnim += dt; G.hookAnim += dt; G.landAnim += dt;
   const walk = G.moving ? Math.sin(G.walkPhase) : 0;
-  const walkCos = G.moving ? Math.cos(G.walkPhase) : 0;
   const breathe = Math.sin(t * 1.65) * 0.5 + 0.5;
-  P.hips.position.y = 1.14 + (G.moving ? Math.abs(Math.sin(G.walkPhase)) * 0.055 : breathe * 0.016);
-  P.hips.rotation.z = G.moving ? Math.sin(G.walkPhase) * 0.055 : Math.sin(t * 0.8) * 0.012;
-  P.hips.rotation.y = G.moving ? Math.sin(G.walkPhase) * 0.09 : 0;
-  // gait: thigh swing, knee lifts through the swing phase, arms counter-swing
-  P.legL.hip.rotation.x = walk * 0.58; P.legR.hip.rotation.x = -walk * 0.58;
-  P.legL.knee.rotation.x = Math.max(0, Math.sin(G.walkPhase - 0.7)) * (G.moving ? 0.85 : 0);
-  P.legR.knee.rotation.x = Math.max(0, Math.sin(G.walkPhase + Math.PI - 0.7)) * (G.moving ? 0.85 : 0);
   const fishingPose = ['fishing', 'casting', 'waiting', 'bite', 'fight', 'catch'].includes(G.mode);
-  let bend = 0.12;
-  if (G.charging) bend = 0.12 + G.castPower * 0.55;
-  if (G.mode === 'fight') bend = 0.25 + G.tension * 0.85;
-  if (G.mode === 'catch') bend = 0.5;
-  if (FX.recoil > 0) bend = Math.max(0.02, bend - Math.sin(FX.recoil * Math.PI) * 0.85);
-  if (G.mode === 'catch') {
-    // both arms lift the prize, chest open, head up
-    const lift = Math.sin(Math.min(1, t % 3) * Math.PI * 0.5);
-    P.armR.shoulder.rotation.set(-2.25 * lift - 0.4, 0, -0.35);
-    P.armL.shoulder.rotation.set(-2.05 * lift - 0.4, 0, 0.4);
-    P.armR.elbow.rotation.x = -0.25; P.armL.elbow.rotation.x = -0.35;
-    P.torso.rotation.x = -0.08; P.torso.rotation.y = Math.sin(t * 1.2) * 0.08;
-    P.headG.rotation.x = -0.22;
-  } else if (fishingPose) {
-    const reeling = G.mode === 'fight' && G.keys.Space;
-    const reelCircle = reeling ? t * 11 : 0;
-    const strain = G.mode === 'fight' ? G.tension : 0;
-    // charge leans back, release throws weight forward
-    const lean = G.charging ? -G.castPower * 0.3 : G.mode === 'casting' ? 0.34 : 0.1 + bend * 0.2 + strain * 0.16;
-    P.armR.shoulder.rotation.set(-1.12 - bend * 0.34 + (G.charging ? G.castPower * 0.55 : 0), 0, -0.24);
-    P.armR.elbow.rotation.x = -0.5 + (reeling ? Math.sin(reelCircle) * 0.34 : 0) - strain * 0.18;
-    P.armL.shoulder.rotation.set(-0.92 - bend * 0.28, 0, 0.4);
-    P.armL.elbow.rotation.x = -0.82 + (reeling ? Math.cos(reelCircle) * 0.3 : Math.sin(t * 1.65) * 0.03);
-    P.torso.rotation.x = lean;
-    P.torso.rotation.y = G.mode === 'fight' ? G.fishDir * (0.14 + G.surge * 0.14) : Math.sin(t * 0.7) * 0.03;
-    P.torso.rotation.z = strain * 0.05 * Math.sin(t * 9);
-    P.headG.rotation.x = G.mode === 'fight' ? 0.14 : 0.05;
+  const reeling = G.mode === 'fight' && G.keys.Space;
+  if (reeling) G.reelAngle += dt * 10.5;
+  const strain = G.mode === 'fight' ? G.tension : 0;
+  const wind = G.charging ? easeInOut(G.castPower) : 0;
+  const whip = G.castAnim < 0.4 ? Math.sin((G.castAnim / 0.4) * Math.PI * 0.5) : 0;
+
+  // ----- legs and hips: staggered athletic stance while fishing -----
+  if (fishingPose) {
+    const crouch = 0.1 + strain * 0.12 + wind * 0.06;
+    P.hips.position.y = 1.14 - crouch + breathe * 0.008;
+    P.hips.position.x = G.mode === 'fight' ? -G.fishDir * G.surge * 0.07 : wind * 0.05;
+    P.hips.rotation.z = G.mode === 'fight' ? G.fishDir * G.surge * 0.06 : 0;
+    P.hips.rotation.y = wind * 0.42 - whip * 0.3; // coil back, uncoil through the cast
+    P.legL.hip.rotation.x = 0.42 + crouch * 0.7;  // left foot forward
+    P.legL.knee.rotation.x = -(0.5 + crouch * 1.1);
+    P.legR.hip.rotation.x = -0.34 - strain * 0.14; // right foot braced back
+    P.legR.knee.rotation.x = -(0.22 + crouch * 0.6);
+    P.legL.hip.rotation.z = 0.1; P.legR.hip.rotation.z = -0.12;
   } else {
-    P.armL.shoulder.rotation.x = -walk * 0.52 + (breathe - 0.5) * 0.05;
-    P.armR.shoulder.rotation.x = walk * 0.52 - (breathe - 0.5) * 0.05;
-    P.armL.shoulder.rotation.z = 0.13 + Math.abs(walkCos) * 0.03;
-    P.armR.shoulder.rotation.z = -0.13 - Math.abs(walkCos) * 0.03;
-    P.armL.elbow.rotation.x = -0.3 - Math.max(0, walk) * 0.35;
-    P.armR.elbow.rotation.x = -0.3 - Math.max(0, -walk) * 0.35;
-    P.torso.rotation.x = G.moving ? 0.1 : (breathe - 0.5) * 0.03;
+    P.hips.position.y = 1.14 + (G.moving ? Math.abs(Math.sin(G.walkPhase)) * 0.055 : breathe * 0.016);
+    P.hips.position.x = 0;
+    P.hips.rotation.z = G.moving ? Math.sin(G.walkPhase) * 0.055 : Math.sin(t * 0.8) * 0.012;
+    P.hips.rotation.y = G.moving ? Math.sin(G.walkPhase) * 0.09 : 0;
+    P.legL.hip.rotation.x = walk * 0.58; P.legR.hip.rotation.x = -walk * 0.58;
+    P.legL.knee.rotation.x = -Math.max(0, Math.sin(G.walkPhase - 0.7)) * (G.moving ? 0.9 : 0.04);
+    P.legR.knee.rotation.x = -Math.max(0, Math.sin(G.walkPhase + Math.PI - 0.7)) * (G.moving ? 0.9 : 0.04);
+    P.legL.hip.rotation.z = 0.04; P.legR.hip.rotation.z = -0.04;
+  }
+
+  // ----- torso and head (positive rotation.x leans BACK, negative forward) -----
+  if (G.mode === 'catch') {
+    P.torso.rotation.set(-0.06, -0.24 + Math.sin(t * 1.2) * 0.05, 0);
+    P.headG.rotation.set(0.1, -0.35, 0);
+  } else if (fishingPose) {
+    const lean = wind * 0.3 - whip * 0.34           // coil back, throw weight forward
+      + (G.mode === 'fight' ? 0.14 + strain * 0.22 : 0.03)  // lean back against the fish
+      + (G.hookAnim < 0.5 ? Math.sin((G.hookAnim / 0.5) * Math.PI) * 0.2 : 0)
+      + (FX.recoil > 0 ? Math.sin(FX.recoil * Math.PI) * 0.16 : 0);
+    P.torso.rotation.x = lean;
+    P.torso.rotation.y = wind * 0.55 - whip * 0.45
+      + (G.mode === 'fight' ? G.fishDir * (0.12 + G.surge * 0.16) : Math.sin(t * 0.7) * 0.03);
+    P.torso.rotation.z = strain * 0.045 * Math.sin(t * 9) + wind * 0.08;
+    P.headG.rotation.x = G.mode === 'fight' ? -0.12 : -0.04; // eyes down on the water
+    P.headG.rotation.y = G.mode === 'fight' ? G.fishDir * 0.3 : -wind * 0.3;
+  } else {
+    P.torso.rotation.x = G.moving ? -0.1 : (breathe - 0.5) * 0.03;
     P.torso.rotation.y = G.moving ? -Math.sin(G.walkPhase) * 0.1 : 0;
     P.torso.rotation.z = 0;
     P.headG.rotation.x = 0;
+    P.headG.rotation.y = Math.sin(t * 0.55) * 0.14;
   }
-  P.headG.rotation.y = G.mode === 'fight' ? G.fishDir * 0.3 : Math.sin(t * 0.55) * 0.14;
-  contactShadow.position.set(player.position.x, player.position.y + 0.03, player.position.z);
-  const shadowScale = G.mode === 'catch' ? 1.15 : 1;
-  contactShadow.scale.set(shadowScale, shadowScale * 0.72, 1);
-  // rod: curved segments from hands toward the water, bending under load
-  const { hand, tip } = rodTipWorld(fishingPose ? bend : 0.05);
-  const butt = hand.clone().add(new THREE.Vector3(0.1, -0.55, 0.85));
-  const curve = new THREE.QuadraticBezierCurve3(butt, hand.clone().add(new THREE.Vector3(0, 1.5, -2.1)), tip);
+
+  // ----- rod curve from the pose, bending under load -----
+  const { grip, dir, bend } = rodPose(t);
+  const butt = grip.clone().addScaledVector(dir, -0.78);
+  const tip = grip.clone().addScaledVector(dir, 4.55);
+  tip.y -= bend * 1.35; tip.z += bend * 0.55;
+  const ctrl = grip.clone().addScaledVector(dir, 2.3);
+  ctrl.y -= bend * 0.35;
+  const curve = new THREE.QuadraticBezierCurve3(butt, ctrl, tip);
   rodSegments.forEach((seg, i) => {
     const a = curve.getPoint(i / 7), b = curve.getPoint((i + 1) / 7);
     seg.position.copy(a).lerp(b, 0.5);
     seg.lookAt(b); seg.rotateX(Math.PI / 2);
     seg.scale.y = a.distanceTo(b) / 0.62;
   });
-  reelMesh.position.copy(curve.getPoint(0.16)).add(new THREE.Vector3(0.16, -0.14, 0));
-  reelMesh.rotation.z = G.mode === 'fight' && G.keys.Space ? t * 14 : 0;
-  reelSpool.position.copy(reelMesh.position);
-  rodGuides.forEach((guide, i) => {
-    const p = curve.getPoint(0.34 + i * 0.155);
-    guide.position.copy(p).add(new THREE.Vector3(0, -0.07, 0));
-  });
-  const handleA = curve.getPoint(0), handleB = curve.getPoint(0.14);
+  const handleA = curve.getPoint(0), handleB = curve.getPoint(0.17);
   rodHandle.position.copy(handleA).lerp(handleB, 0.5);
   rodHandle.lookAt(handleB); rodHandle.rotateX(Math.PI / 2);
   rodHandle.scale.y = handleA.distanceTo(handleB) / 0.85;
+  rodGuides.forEach((guide, i) => {
+    guide.position.copy(curve.getPoint(0.36 + i * 0.15)).add(new THREE.Vector3(0, -0.07, 0));
+  });
+  // spinning reel hangs below the rod; crank knob orbits the reel axis
+  const reelCenter = grip.clone().addScaledVector(dir, -0.08).add(new THREE.Vector3(0, -0.3, 0));
+  const sideVec = new THREE.Vector3(dir.z, 0, -dir.x).normalize(); // rod's left
+  const downVec = new THREE.Vector3().crossVectors(dir, sideVec).normalize();
+  reelMesh.position.copy(reelCenter); reelSpool.position.copy(reelCenter);
+  reelMesh.lookAt(reelCenter.clone().add(dir)); reelMesh.rotateX(Math.PI / 2);
+  reelSpool.lookAt(reelCenter.clone().add(dir)); reelSpool.rotateX(Math.PI / 2);
+  reelBody.position.copy(reelCenter).addScaledVector(dir, -0.14).add(new THREE.Vector3(0, -0.05, 0));
+  reelBody.lookAt(reelCenter.clone().add(dir));
+  const stemTop = grip.clone().addScaledVector(dir, -0.08).add(new THREE.Vector3(0, -0.05, 0));
+  reelStem.position.copy(stemTop).lerp(reelCenter, 0.5);
+  reelStem.lookAt(reelCenter); reelStem.rotateX(Math.PI / 2);
+  const knobPos = reelCenter.clone().addScaledVector(sideVec, -0.24)
+    .addScaledVector(downVec, Math.sin(G.reelAngle) * 0.2)
+    .addScaledVector(dir, Math.cos(G.reelAngle) * 0.2);
+  const crankBase = reelCenter.clone().addScaledVector(sideVec, -0.16);
+  crankArm.position.copy(crankBase).lerp(knobPos, 0.5);
+  crankArm.lookAt(knobPos); crankArm.rotateX(Math.PI / 2);
+  crankArm.scale.y = crankBase.distanceTo(knobPos) / 0.3;
+  crankKnob.position.copy(knobPos);
+  crankKnob.lookAt(knobPos.clone().add(sideVec)); crankKnob.rotateX(Math.PI / 2);
+
+  // ----- arms: IK onto grip / butt / crank, always in front of the body -----
+  player.updateMatrixWorld(true);
+  if (fishingPose && G.mode !== 'catch') {
+    const rightHand = grip.clone().addScaledVector(dir, 0.14); // above the reel
+    const casting = G.charging || G.castAnim < 0.85;
+    const leftHand = casting
+      ? butt.clone().addScaledVector(dir, 0.1)   // two-handed cast grip
+      : knobPos.clone();                          // left hand turns the crank
+    solveArm(P.armR, 1, rightHand);
+    solveArm(P.armL, -1, leftHand);
+  } else if (G.mode === 'catch') {
+    // right hand keeps the rod, left arm lifts toward the presented fish
+    solveArm(P.armR, 1, grip.clone().addScaledVector(dir, 0.14));
+    const liftK = easeOut(G.landAnim / 0.7);
+    const leftTarget = new THREE.Vector3(
+      player.position.x - 0.75, player.position.y + 1.5 + liftK * 1.15, player.position.z - 0.75);
+    solveArm(P.armL, -1, leftTarget);
+  } else {
+    // explore: relaxed counter-swing, elbows softly bent forward
+    P.armL.shoulder.rotation.set(-walk * 0.52, 0, 0.14);
+    P.armR.shoulder.rotation.set(walk * 0.52, 0, -0.14);
+    P.armL.elbow.rotation.set(0.34 + Math.max(0, walk) * 0.3, 0, 0);
+    P.armR.elbow.rotation.set(0.34 + Math.max(0, -walk) * 0.3, 0, 0);
+  }
+
+  contactShadow.position.set(player.position.x, player.position.y + 0.03, player.position.z);
+  const shadowScale = G.mode === 'catch' ? 1.15 : 1;
+  contactShadow.scale.set(shadowScale, shadowScale * 0.72, 1);
+
   // line from rod tip to bobber / fish with a sag that tightens under tension
   const snapping = FX.snapT < 1.1;
   const target = G.mode === 'fight' && catchFish ? catchFish.position

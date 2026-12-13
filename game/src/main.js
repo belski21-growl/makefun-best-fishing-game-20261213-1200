@@ -40,7 +40,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.24;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xbfe3e2, 55, 320);
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 900);
@@ -61,7 +61,7 @@ scene.add(sun);
 scene.add(new THREE.HemisphereLight(0xbfe8ff, 0x3a5a44, 0.95));
 const fill = new THREE.DirectionalLight(0x9ad8e8, 0.5); fill.position.set(-40, 25, 50); scene.add(fill);
 // warm rim from the low sun side, separates character and trees from the backdrop
-const rim = new THREE.DirectionalLight(0xffb878, 0.85); rim.position.set(-55, 18, -70); scene.add(rim);
+const rim = new THREE.DirectionalLight(0xffb878, 1.05); rim.position.set(-55, 18, -70); scene.add(rim);
 // dock lantern pools of warm light
 for (const lz of [6, -3, -12]) {
   const lampLight = new THREE.PointLight(0xffb84d, 14, 17, 1.9);
@@ -116,7 +116,7 @@ contactShadow.rotation.x = -Math.PI / 2; scene.add(contactShadow);
 const mistBands = [];
 for (let i = 0; i < 4; i++) {
   const band = new THREE.Mesh(new THREE.PlaneGeometry(340, 9 + i * 5),
-    new THREE.MeshBasicMaterial({ color: 0xe8f2f0, transparent: true, opacity: 0.1,
+    new THREE.MeshBasicMaterial({ color: 0xeef4f0, transparent: true, opacity: 0.13,
       depthWrite: false, side: THREE.DoubleSide }));
   band.position.set(0, 5 + i * 6.5, -86 - i * 26);
   scene.add(band); mistBands.push(band);
@@ -1170,19 +1170,22 @@ function animate() {
   // fight
   if (G.mode === 'fight' && catchFish) {
     const counter = G.keys.KeyA ? -1 : G.keys.KeyD ? 1 : 0;
-    const outcome = fightStep(dt, !!G.keys.Space, counter);
+    const outcome = SHOT === 'fight' ? null : fightStep(dt, !!G.keys.Space, counter);
+    if (SHOT === 'fight') { G.tension = 0.68; G.distance = 17; G.stamina = G.staminaMax * 0.55; G.surge = 0.9; }
     const sp = G.hooked;
     const angle = Math.sin(G.fishPhase * 0.55) * 0.55 + G.fishDir * G.surge * 0.35;
     const fx = player.position.x + Math.sin(angle) * G.distance * 0.62;
     const fz = player.position.z - Math.cos(angle) * G.distance * 0.82 - 3;
-    const leap = G.surge > 0.75 && Math.sin(G.fishPhase * 2.2) > 0.72 ? Math.sin(G.fishPhase * 2.2) * 1.5 : 0;
+    const leap = G.surge > 0.62 && Math.sin(G.fishPhase * 2.2) > 0.66 ? Math.sin(G.fishPhase * 2.2) * 2.15 : 0;
     catchFish.position.set(fx, -0.35 + leap + Math.sin(t * 3.1) * 0.14, fz);
     catchFish.rotation.y = Math.PI / 2 + angle + Math.sin(t * 5) * 0.3;
-    catchFish.rotation.z = leap > 0 ? -0.5 : Math.sin(t * 4) * 0.14;
+    catchFish.rotation.z = leap > 0 ? -0.72 : Math.sin(t * 4) * 0.2;
+    if (leap > 1.2 && Math.random() < dt * 7) splashAt(catchFish.position, true);
+    if (G.surge > 0.85) FX.shake = Math.max(FX.shake, 0.12);
     catchFish.userData.tail.rotation.y = Math.sin(t * (7 + sp.strength * 3)) * 0.68;
     catchFish.userData.body.rotation.y = Math.sin(t * (7 + sp.strength * 3) - 0.8) * 0.2;
     catchFish.userData.fins.forEach((fin, fi) => { fin.rotation.z = -0.3 + Math.sin(t * 13 + fi * 3.1) * 0.45; });
-    if (Math.random() < dt * (1 + G.surge * 3)) splashAt(catchFish.position, G.surge > 0.8);
+    if (Math.random() < dt * (1.6 + G.surge * 4.5)) splashAt(catchFish.position, G.surge > 0.72);
     $('tensionNeedle').style.left = clamp(G.tension, 0, 1) * 100 + '%';
     $('staminaFill').style.width = clamp(G.stamina / G.staminaMax * 100, 0, 100) + '%';
     $('staminaPct').textContent = Math.round(clamp(G.stamina / G.staminaMax * 100, 0, 100)) + '%';

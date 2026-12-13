@@ -116,19 +116,20 @@ export function buildSky(scene) {
       float corona=pow(sd,90.0); float halo=pow(sd,6.0);
       float band=exp(-abs(d.y-0.02)*9.0)*pow(sd,2.0);
       c+=vec3(1.0,0.8,0.52)*disc*1.7+vec3(1.0,0.68,0.4)*corona*0.85;
-      c+=vec3(1.0,0.62,0.34)*halo*0.28+vec3(1.0,0.55,0.3)*band*0.35;
+      c+=vec3(1.0,0.62,0.34)*halo*0.4+vec3(1.0,0.55,0.3)*band*0.52;
+      c+=vec3(0.98,0.72,0.44)*exp(-abs(d.y-0.06)*16.0)*0.16;
       gl_FragColor=vec4(c,1.0); }`,
   });
   const sky = new THREE.Mesh(geo, material); scene.add(sky);
   // soft clouds
   const clouds = new THREE.Group();
-  const cm = new THREE.MeshStandardMaterial({ color: 0xfdf3e6, roughness: 1, transparent: true, opacity: 0.22, emissive: 0x9a6a52, emissiveIntensity: 0.1, flatShading: true });
+  const cm = new THREE.MeshStandardMaterial({ color: 0xfdf3e6, roughness: 1, transparent: true, opacity: 0.17, emissive: 0x9a6a52, emissiveIntensity: 0.08, flatShading: true });
   for (let i = 0; i < 22; i++) {
     const cloud = new THREE.Group();
     for (let j = 0; j < 4; j++) {
       const puff = new THREE.Mesh(new THREE.SphereGeometry(4 + Math.random() * 6, 10, 8), cm);
       puff.position.set(j * 5 - 10 + Math.random() * 3, Math.random() * 2, Math.random() * 4);
-      puff.scale.set(1.7, 0.26, 1); cloud.add(puff);
+      puff.scale.set(1.7, 0.42, 1); cloud.add(puff);
     }
     cloud.position.set(-220 + Math.random() * 440, 62 + Math.random() * 45, -240 + Math.random() * 160);
     clouds.add(cloud);
@@ -163,7 +164,7 @@ export function buildWater(region) {
         float hx=fbm((p+vec2(e,0.0))*0.42+vec2(time*0.16,time*0.1));
         float hz=fbm((p+vec2(0.0,e))*0.42+vec2(time*0.16,time*0.1));
         float fine=fbm(p*3.4-vec2(time*0.35,time*0.22))*0.7+fbm(p*7.5+vec2(time*0.5,-time*0.3))*0.3;
-        vec3 n=normalize(vec3((h0-hx)*1.9+(fine-0.5)*0.24,1.0,(h0-hz)*1.9+(fine-0.5)*0.24));
+        vec3 n=normalize(vec3((h0-hx)*2.5+(fine-0.5)*0.34,1.0,(h0-hz)*2.5+(fine-0.5)*0.34));
         vec3 viewDir=normalize(cameraPosition-vW);
         float fresnel=pow(1.0-max(dot(viewDir,n),0.0),3.0);
         vec3 c=mix(shallow,deep,smoothstep(5.0,120.0,dist));
@@ -173,7 +174,7 @@ export function buildWater(region) {
         c+=vec3(0.02,0.05,0.05)*smoothstep(0.55,0.85,fine);
         // sky reflection through fresnel
         vec3 skyRef=mix(vec3(0.35,0.62,0.72),vec3(0.98,0.66,0.4),clamp(sunDir.y<0.35?0.75:0.18,0.0,1.0));
-        c=mix(c,skyRef,0.18+fresnel*0.55);
+        c=mix(c,skyRef,0.22+fresnel*0.62);
         // sun specular: broad sheen plus tight glitter path
         vec3 halfV=normalize(viewDir+normalize(sunDir));
         float spec=pow(max(dot(n,halfV),0.0),180.0);
@@ -182,7 +183,7 @@ export function buildWater(region) {
         vec2 sunXZ=normalize(sunDir.xz);
         float lateral=dot(normalize(toFrag+vec2(0.001)),vec2(-sunXZ.y,sunXZ.x));
         float path=exp(-lateral*lateral*2.6)*smoothstep(4.0,26.0,length(toFrag));
-        float glitter=spec*(0.7+path*2.4)+sheen*path*0.35;
+        float glitter=spec*(0.9+path*3.1)+sheen*path*0.5;
         // foam: wave crests, shoreline band, dock post collars
         float crest=smoothstep(0.16,0.27,vWave)*smoothstep(0.45,0.8,fine);
         float shore=smoothstep(3.2,0.4,abs(vW.z-8.6))*smoothstep(0.4,0.75,fbm(p*1.4+vec2(0.0,time*0.3)));
@@ -192,7 +193,7 @@ export function buildWater(region) {
           dockFoam+=smoothstep(1.15,0.25,length(p-post));
           dockFoam+=smoothstep(1.15,0.25,length(p-vec2(-post.x,post.y)));
         }
-        float foam=clamp(crest*0.45+shore*(0.4+0.3*sin(time*1.4+vW.x*0.22))+dockFoam*0.36*smoothstep(0.35,0.8,fine),0.0,0.85);
+        float foam=clamp(crest*0.55+shore*(0.5+0.34*sin(time*1.4+vW.x*0.22))+dockFoam*0.46*smoothstep(0.35,0.8,fine),0.0,0.9);
         float horizon=smoothstep(70.0,240.0,dist);
         c=mix(c,vec3(0.62,0.8,0.86),horizon*0.42);
         c+=vec3(1.0,0.76,0.46)*glitter+vec3(0.94,0.98,0.98)*foam;
@@ -245,13 +246,13 @@ function tree(x, z, s, pine = true, dead = false) {
   } else if (pine) {
     const greens = [0x1c452c, 0x245434, 0x2e653e, 0x3a7a4a, 0x4c8f57, 0x63a866];
     const tone = Math.floor(Math.random() * 3);
-    const layers = 8;
+    const layers = 10;
     for (let i = 0; i < layers; i++) {
       const f = i / (layers - 1);
       const cone = new THREE.Mesh(
         jitterCone((2.4 - f * 1.85) * s, 1.75 * s, 12, 0.42, 500 + i * 37 + Math.floor(x * 10)),
         leafMat(greens[Math.min(5, tone + Math.floor(f * 3))]));
-      cone.position.y = (2.7 + i * 0.78) * s;
+      cone.position.y = (2.55 + i * 0.66) * s;
       cone.position.x = lean * i * 0.5 * s;
       cone.castShadow = true; g.add(cone);
       // drooping branch tips around the lower skirts
@@ -286,8 +287,8 @@ function tree(x, z, s, pine = true, dead = false) {
 function instancedForest(spots, tint = 0x2c5f3a) {
   const group = new THREE.Group();
   const trunkGeo = new THREE.CylinderGeometry(0.15, 0.36, 3.4, 6);
-  const layerGeos = [jitterCone(2.3, 3.4, 9, 0.36, 909), jitterCone(1.75, 3.1, 9, 0.36, 917),
-    jitterCone(1.15, 2.9, 8, 0.4, 923)];
+  const layerGeos = [jitterCone(2.3, 3.4, 9, 0.36, 909), jitterCone(1.8, 3.1, 9, 0.36, 917),
+    jitterCone(1.28, 2.9, 8, 0.4, 923), jitterCone(0.72, 2.4, 8, 0.44, 929)];
   const trunks = new THREE.InstancedMesh(trunkGeo, barkMat(), spots.length);
   const leafM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true });
   const layers = layerGeos.map(geo => new THREE.InstancedMesh(geo, leafM, spots.length));
@@ -297,7 +298,7 @@ function instancedForest(spots, tint = 0x2c5f3a) {
     e.set((i % 5 - 2) * 0.012, (i * 2.399) % 6.28, (i % 7 - 3) * 0.01); q.setFromEuler(e);
     m.compose(new THREE.Vector3(x, y + 1.7 * s, z), q, new THREE.Vector3(s, s, s));
     trunks.setMatrixAt(i, m);
-    const heights = [3.9, 5.7, 7.4], widths = [1, 0.94, 0.88];
+    const heights = [3.9, 5.6, 7.1, 8.5], widths = [1, 0.95, 0.9, 0.84];
     layers.forEach((layer, li) => {
       m.compose(new THREE.Vector3(x, y + heights[li] * s, z), q,
         new THREE.Vector3(s * widths[li], s * (0.95 + (i % 5) * 0.06), s * widths[li]));
@@ -357,15 +358,15 @@ function ridgeNoise(x, z, seed) {
 }
 function mountain(x, z, s, snow = true) {
   const W = 200 * s, D = 100 * s, H = 76 * s;
-  const segX = 64, segZ = 26;
+  const segX = 96, segZ = 36;
   const geo = new THREE.PlaneGeometry(W, D, segX, segZ);
   geo.rotateX(-Math.PI / 2);
   const seed = Math.abs(Math.floor(x * 3 + z)) % 97;
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   const cForest = new THREE.Color(0x24482f), cForest2 = new THREE.Color(0x3d6b42);
-  const cRock = new THREE.Color(0x55687c), cRockDark = new THREE.Color(0x35485c);
-  const cSnow = new THREE.Color(0xdfe9f2), c = new THREE.Color();
+  const cRock = new THREE.Color(0x5d7186), cRockDark = new THREE.Color(0x2f4256);
+  const cSnow = new THREE.Color(0xeaf2f8), c = new THREE.Color();
   const heights = new Float32Array(pos.count);
   for (let i = 0; i < pos.count; i++) {
     const px = pos.getX(i), pz = pos.getZ(i);
@@ -385,7 +386,7 @@ function mountain(x, z, s, snow = true) {
     const hFrac = heights[i] / H;
     const slope = 1 - Math.abs(nor.getY(i));
     const n = ridgeNoise(pos.getX(i) * 0.05, pos.getZ(i) * 0.05, seed + 9);
-    if (snow && hFrac > 0.44 + n * 0.09 && slope < 0.6) c.copy(cSnow).offsetHSL(0, 0, (n - 0.5) * 0.05);
+    if (snow && hFrac > 0.4 + n * 0.09 && slope < 0.62) c.copy(cSnow).offsetHSL(0, 0, (n - 0.5) * 0.05);
     else if (hFrac > 0.3 || slope > 0.42) c.copy(cRock).lerp(cRockDark, Math.min(1, slope * 1.3 + n * 0.35));
     else c.copy(cForest).lerp(cForest2, n);
     const sunFace = Math.max(0, -nor.getX(i) * 0.7 + nor.getZ(i) * 0.4);
@@ -462,6 +463,27 @@ export function buildRegion(region) {
       new THREE.MeshBasicMaterial({ color: 0xffc478, transparent: true, opacity: 0.2, depthWrite: false }));
     halo.position.copy(lamp.position); dock.add(halo);
   }
+  // landing net leaning on a lamp post, tackle box, mooring cleats
+  const netGroup = new THREE.Group();
+  const netHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.6, 7), wood);
+  netHandle.position.y = 1.3; netGroup.add(netHandle);
+  const netHoop = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.045, 8, 22), mat(0x8a97a2, 0.4));
+  netHoop.position.y = 3.05; netHoop.scale.y = 1.25; netGroup.add(netHoop);
+  const netMesh = new THREE.Mesh(new THREE.CircleGeometry(0.52, 18),
+    new THREE.MeshStandardMaterial({ color: 0xd8e4e0, transparent: true, opacity: 0.34,
+      side: THREE.DoubleSide, roughness: 0.9 }));
+  netMesh.position.y = 3.05; netMesh.scale.y = 1.25; netGroup.add(netMesh);
+  netGroup.position.set(-2.3, 1.12, 6.2); netGroup.rotation.z = 0.2; netGroup.rotation.y = 0.5; netGroup.scale.setScalar(0.82); dock.add(netGroup);
+  const tackle = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.5, 0.55), mat(0x35506b, 0.65));
+  tackle.position.set(-1.95, 1.45, -4.6); tackle.castShadow = true; dock.add(tackle);
+  const tackleLid = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.14, 0.6), mat(0x2a4258, 0.65));
+  tackleLid.position.set(-1.95, 1.76, -4.6); dock.add(tackleLid);
+  for (const cz of [-10.5, -1.5, 7.5]) for (const cx of [-2.55, 2.55]) {
+    const cleat = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.55, 7), mat(0x6a767f, 0.4));
+    cleat.rotation.z = Math.PI / 2; cleat.position.set(cx, 1.32, cz); dock.add(cleat);
+  }
+  const rope2 = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.11, 8, 18), mat(0xa88a5e, 1));
+  rope2.rotation.x = Math.PI / 2; rope2.position.set(-2.15, 1.26, 3.4); dock.add(rope2);
   g.add(dock);
   // boat
   const boat = new THREE.Group();
@@ -518,7 +540,37 @@ export function buildRegion(region) {
     porch.position.set(0, 0.35, 5); cabin.add(porch);
     const door = new THREE.Mesh(new THREE.BoxGeometry(1.7, 3.4, 0.14), mat(0x4a3423, 0.9));
     door.position.set(0, 1.9, 3.56); cabin.add(door);
+    for (const wx of [-2.4, 2.4]) { // window frames and cross bars
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.95, 0.09), woodDark);
+      frame.position.set(wx, 2.7, 3.52); cabin.add(frame);
+      const barV = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.7, 0.06), woodDark);
+      barV.position.set(wx, 2.7, 3.64); cabin.add(barV);
+      const barH = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.09, 0.06), woodDark);
+      barH.position.set(wx, 2.7, 3.64); cabin.add(barH);
+    }
+    for (let i = 0; i < 12; i++) { // stacked firewood beside the porch
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 1.5, 8), woodDark);
+      log.rotation.x = Math.PI / 2;
+      log.position.set(5.6 + (i % 4) * 0.38, 0.35 + Math.floor(i / 4) * 0.36, 4.4);
+      cabin.add(log);
+    }
+    for (let i = 0; i < 5; i++) { // drifting chimney smoke
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.55 + i * 0.24, 10, 8),
+        new THREE.MeshStandardMaterial({ color: 0xe8ecec, transparent: true, opacity: 0.34 - i * 0.05, roughness: 1 }));
+      puff.position.set(2.8 + i * 0.65, 10.1 + i * 0.85, -1 - i * 0.2);
+      puff.scale.y = 0.72; cabin.add(puff);
+    }
     cabin.position.set(-21, 0.8, 19); cabin.rotation.y = 0.42; cabin.scale.setScalar(1.12); g.add(cabin);
+    // split-rail fence along the shore path
+    for (let i = 0; i < 9; i++) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.25, 7), woodDark);
+      post.position.set(-16 + i * 2.6, 1.35, 13.5 + Math.sin(i) * 0.4); post.castShadow = true; g.add(post);
+      if (i < 8) for (const ry of [1.55, 1.95]) {
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.7, 6), wood);
+        rail.rotation.z = Math.PI / 2; rail.rotation.y = Math.sin(i + 0.5) * 0.06;
+        rail.position.set(-14.7 + i * 2.6, ry, 13.5 + Math.sin(i + 0.5) * 0.4); g.add(rail);
+      }
+    }
   } else if (R === 'coral') {
     g.add(mountain(-85, -218, 1.05, false), mountain(95, -226, 1.15, false));
     for (let i = 0; i < 30; i++) {
@@ -774,6 +826,12 @@ export function buildCharacter() {
   capBadge.rotation.x = Math.PI / 2 - 0.35; capBadge.position.set(0, 0.47, -0.255); capBadge.scale.setScalar(0.85); headG.add(capBadge);
   const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.11, 10, 18), mat(0xb85c48, 0.95));
   scarf.position.y = -0.12; scarf.rotation.x = Math.PI / 2 - 0.18; headG.add(scarf);
+  const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 10), skin);
+  jaw.position.set(0, 0.02, -0.05); jaw.scale.set(0.82, 0.78, 0.9); headG.add(jaw);
+  for (const hx of [-0.235, 0.235]) { // hair escaping at the sides, under the cap
+    const sideHair = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.22, 4, 8), hairM);
+    sideHair.position.set(hx, 0.22, 0.04); sideHair.rotation.z = hx < 0 ? 0.14 : -0.14; headG.add(sideHair);
+  }
   const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.55, 0.07), mat(0xa8503e, 0.95));
   scarfTail.position.set(0.2, -0.42, -0.24); scarfTail.rotation.z = 0.14; headG.add(scarfTail);
   // arms: shoulder pivots, upper arm, elbow, forearm, hand
@@ -787,11 +845,11 @@ export function buildCharacter() {
     const glove = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), mat(0x2e2a24, 0.85));
     glove.position.y = -0.52; glove.scale.set(0.9, 1.15, 0.9); elbow.add(glove);
     for (let f = 0; f < 4; f++) { // curled fingers gripping the rod
-      const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.09, 4, 7), mat(0x35302a, 0.85));
+      const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.09, 4, 7), mat(0xc89878, 0.65));
       finger.position.set(-0.07 + f * 0.047, -0.63, -0.05);
       finger.rotation.x = 0.85; elbow.add(finger);
     }
-    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.1, 4, 7), mat(0x35302a, 0.85));
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.1, 4, 7), mat(0xc89878, 0.65));
     thumb.position.set(side * -0.11, -0.56, -0.07); thumb.rotation.z = side * 0.7; elbow.add(thumb);
     const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.155, 0.14, 10), mat(0x46543e, 0.92));
     cuff.position.y = -0.4; elbow.add(cuff);
@@ -812,6 +870,10 @@ export function buildCharacter() {
     sole.position.set(0, -0.515, -0.1); knee.add(sole);
     const bootTop = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.24, 10), mat(0x4a3826, 0.8));
     bootTop.position.y = -0.3; knee.add(bootTop);
+    for (let li = 0; li < 3; li++) { // boot laces
+      const lace = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.028, 0.04), mat(0x8a7350, 0.9));
+      lace.position.set(0, -0.3 - li * 0.07, -0.21 - li * 0.045); lace.rotation.x = 0.5; knee.add(lace);
+    }
     const kneePad = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), mat(0x3e382e, 0.9));
     kneePad.position.set(0, -0.02, -0.13); kneePad.scale.set(1, 1.1, 0.55); knee.add(kneePad);
     return { hip, knee };
@@ -955,7 +1017,7 @@ function finTexture(colorHex) {
 // peduncle, rounded or pointed snout by species. Vertex colors deepen the
 // back and pale the belly on top of the skin texture.
 function fusiformGeometry(L, depthF, snoutF) {
-  const rings = 30, segs = 22;
+  const rings = 38, segs = 26;
   const positions = [], normals = [], uvs = [], colors = [], index = [];
   const profile = t => { // t: 0 tail peduncle -> 1 snout tip
     const shoulder = Math.exp(-Math.pow((t - 0.68) / 0.34, 2));
@@ -1001,11 +1063,11 @@ export function buildFish(species, scale = 1) {
   const [lenF, depthF, tailF, finF, snoutF] = species.body;
   const g = new THREE.Group();
   const skin = new THREE.MeshPhysicalMaterial({ map: fishSkin(species), vertexColors: true,
-    roughness: 0.34, metalness: 0.18, clearcoat: 0.85, clearcoatRoughness: 0.32,
+    roughness: 0.27, metalness: 0.22, clearcoat: 1, clearcoatRoughness: 0.2,
     emissive: species.legend ? species.colors[1] : 0x000000, emissiveIntensity: species.legend ? 0.16 : 0 });
   const finColor = '#' + species.colors[1].toString(16).padStart(6, '0');
   const finMat = new THREE.MeshPhysicalMaterial({ map: finTexture(finColor), transparent: true,
-    opacity: species.legend ? 0.92 : 0.8, roughness: 0.42, side: THREE.DoubleSide, depthWrite: false,
+    opacity: species.legend ? 0.94 : 0.84, roughness: 0.34, side: THREE.DoubleSide, depthWrite: false,
     emissive: species.legend ? species.colors[1] : 0x000000, emissiveIntensity: species.legend ? 0.34 : 0 });
   const L = 1.6 * lenF;
   let body;

@@ -12,6 +12,18 @@ export const REGIONS = [
   { id:'abyss', name:'Abyssal Frontier', sub:'Bioluminescent deep · crystal caves', unlock:1800,
     sky:[0x081a33,0x173a5e], fog:0x102a44, water:0x0d3a66, deep:0x041426, sun:0xbfe8ff,
     ground:0x1c2f47, accent:0x9874c7, weatherBias:'Clear' },
+  { id:'glacier', name:'Glacial Shelf', sub:'Ice shelf · aurora nights', unlock:600,
+    sky:[0x9fd4ec,0xeaf7ff], fog:0xd8ecf4, water:0x2a7fa8, deep:0x144a70, sun:0xfff4e0,
+    ground:0xdcecf2, accent:0x69c8e8, weatherBias:'Clear' },
+  { id:'canyon', name:'Amber Canyon', sub:'Red rock · plunge pools', unlock:1200,
+    sky:[0xf2b880,0xffe8c8], fog:0xecc9a0, water:0x2a8a7a, deep:0x14504a, sun:0xffdfae,
+    ground:0xb87a4e, accent:0xe07840, weatherBias:'Clear' },
+  { id:'lagoon', name:'Sakura Lagoon', sub:'Petal drift · koi gardens', unlock:2400,
+    sky:[0xf6c8d8,0xfff0e8], fog:0xf2d8dc, water:0x3a9a9e, deep:0x1c5a66, sun:0xfff0da,
+    ground:0x7a9a5e, accent:0xf29ab8, weatherBias:'Clear' },
+  { id:'storm', name:'Stormbreak Coast', sub:'Black sand · surge swells', unlock:3600,
+    sky:[0x5a6a86,0xb8c4d4], fog:0x93a4b8, water:0x245a74, deep:0x0e3049, sun:0xe8f0ff,
+    ground:0x4a4e56, accent:0xffd76a, weatherBias:'Rain' },
 ];
 
 // body: length, depth, tail, fin, snout shape factors. pattern drives the canvas skin.
@@ -50,6 +62,44 @@ export const SPECIES = [
     colors:[0x2a6ab8,0x69c8e8,0x9874c7], pattern:'crystal', body:[1.7,0.42,0.9,1.2,0.8], crystal:true },
   { id:'deepjaw', name:'Ancient Deepjaw', region:'abyss', rarity:'Mythic', kg:[45,190], cm:[260,450], value:2600, strength:2.9, stamina:390, bite:'ambush', bait:['deep','mystic'], legend:true, condition:'Abyssal Frontier, deep cast',
     colors:[0x3c3a52,0x8a7a9a,0xe8dcc8], pattern:'scales', body:[1.45,0.5,0.8,0.8,1], teeth:true },
+  { id:'perch', name:'Ember Perch', region:'emerald', rarity:'Common', kg:[0.3,1.8], cm:[22,45], value:30, strength:0.6, stamina:60, bite:'strike', bait:['insect','earthworm'],
+    colors:[0xc86a3a,0xe8a85e,0xf6e8c8], pattern:'stripe', body:[0.95,0.44,0.55,0.65,0.5] },
+  { id:'grayling', name:'Arctic Grayling', region:'glacier', rarity:'Rare', kg:[0.6,2.4], cm:[32,58], value:130, strength:1.1, stamina:105, bite:'inspect', bait:['insect','glowfly'],
+    colors:[0x6a8aa8,0xa8c8d8,0xe8f2f8], pattern:'sheen', body:[1.05,0.36,0.6,1.1,0.45] },
+  { id:'char', name:'Glacier Char', region:'glacier', rarity:'Uncommon', kg:[0.8,4.2], cm:[38,76], value:85, strength:1.05, stamina:100, bite:'run', bait:['minnow','spinner'],
+    colors:[0x3a6a8a,0x7ab8cc,0xf2e8da], pattern:'spots', body:[1.1,0.38,0.65,0.55,0.55] },
+  { id:'sturgeon', name:'Icefin Sturgeon', region:'glacier', rarity:'Epic', kg:[14,68], cm:[130,260], value:460, strength:2.3, stamina:300, bite:'slow', bait:['deep','stormbait'],
+    colors:[0x5a6e7e,0x93a8b4,0xe4edf2], pattern:'scales', body:[1.6,0.34,0.55,0.5,0.85] },
+  { id:'aurora', name:'Aurora Trout', region:'glacier', rarity:'Legendary', kg:[2.5,10], cm:[58,118], value:1250, strength:2.0, stamina:240, bite:'inspect', bait:['glowfly','mystic'], legend:true, condition:'Night on the Glacial Shelf',
+    colors:[0x2a7a6e,0x69e8b8,0xb89ae8], pattern:'glow', body:[1.1,0.38,0.7,0.7,0.5] },
+  { id:'darter', name:'Canyon Darter', region:'canyon', rarity:'Common', kg:[0.2,1.2], cm:[18,38], value:36, strength:0.55, stamina:55, bite:'ambush', bait:['insect','spinner'],
+    colors:[0xd88a4a,0xf2c078,0xfff0d8], pattern:'stripe', body:[1.15,0.32,0.6,0.55,0.7] },
+  { id:'sunfish', name:'Copper Sunfish', region:'canyon', rarity:'Uncommon', kg:[0.5,2.6], cm:[26,52], value:64, strength:0.75, stamina:75, bite:'nibble', bait:['earthworm','insect'],
+    colors:[0xb86a34,0xe09a4e,0xf8e4bc], pattern:'scales', body:[0.9,0.52,0.55,0.7,0.4] },
+  { id:'phoenix', name:'Phoenix Carp', region:'canyon', rarity:'Legendary', kg:[4,16], cm:[72,142], value:1350, strength:2.15, stamina:265, bite:'run', bait:['stormbait','mystic'], legend:true, condition:'Sunset in Amber Canyon',
+    colors:[0xd84a2a,0xf28a3c,0xffd76a], pattern:'glow', body:[1.1,0.48,0.85,0.9,0.4] },
+  { id:'koi2', name:'Sakura Koi', region:'lagoon', rarity:'Rare', kg:[1.5,7], cm:[45,95], value:170, strength:1.15, stamina:125, bite:'inspect', bait:['glowfly','earthworm'],
+    colors:[0xf6e8ee,0xf29ab8,0xffffff], pattern:'spots', body:[1.05,0.44,0.85,0.95,0.35] },
+  { id:'ayu', name:'Silver Ayu', region:'lagoon', rarity:'Common', kg:[0.15,0.8], cm:[16,32], value:40, strength:0.5, stamina:50, bite:'nibble', bait:['insect','glowfly'],
+    colors:[0x9ab8a8,0xd8ecdc,0xf4faf0], pattern:'sheen', body:[1.05,0.3,0.55,0.5,0.45] },
+  { id:'dragon', name:'Petal Dragonfish', region:'lagoon', rarity:'Epic', kg:[3,14], cm:[80,170], value:520, strength:2.05, stamina:250, bite:'ambush', bait:['minnow','glowfly'],
+    colors:[0x8a4a7a,0xd87ab8,0xf6d8ec], pattern:'glow', body:[1.55,0.3,0.7,1.1,0.8] },
+  { id:'wolf', name:'Storm Wolfish', region:'storm', rarity:'Rare', kg:[4,18], cm:[85,175], value:210, strength:1.85, stamina:215, bite:'ambush', bait:['stormbait','minnow'],
+    colors:[0x3c4a5e,0x6e8296,0xd8e2ec], pattern:'stripe', body:[1.4,0.36,0.55,0.55,1] },
+  { id:'halibut', name:'Black Sand Halibut', region:'storm', rarity:'Epic', kg:[10,48], cm:[95,210], value:440, strength:2.0, stamina:270, bite:'slow', bait:['deep','stormbait'],
+    colors:[0x4e4238,0x8a7660,0xe8ddca], pattern:'spots', body:[1.15,0.2,0.5,0.8,0.6] },
+  { id:'tempest', name:'Tempest Marlin', region:'storm', rarity:'Legendary', kg:[22,95], cm:[190,340], value:1600, strength:2.7, stamina:340, bite:'run', bait:['stormbait','mystic'], legend:true, condition:'Rain on Stormbreak Coast',
+    colors:[0x1e3a66,0x3c7ac8,0xcfe6ff], pattern:'sheen', body:[1.7,0.34,0.85,1.2,1], bill:true },
+  { id:'seahorse', name:'Coral Seahorse', region:'coral', rarity:'Rare', kg:[0.05,0.3], cm:[8,16], value:95, strength:0.3, stamina:30, bite:'inspect', bait:['insect','glowfly'],
+    colors:[0xf2b84d,0xffd98a,0xfff4da], pattern:'scales', body:[0.55,0.5,0.3,0.6,0.9] },
+  { id:'lionfish', name:'Lionfish', region:'coral', rarity:'Epic', kg:[0.6,2.2], cm:[28,48], value:260, strength:0.9, stamina:95, bite:'inspect', bait:['minnow','insect'],
+    colors:[0x8a3a2e,0xe8d8c8,0x4a2a24], pattern:'bands', body:[0.95,0.5,0.6,1.3,0.5] },
+  { id:'gar', name:'Spotted Gar', region:'marsh', rarity:'Epic', kg:[5,22], cm:[95,190], value:330, strength:1.95, stamina:230, bite:'ambush', bait:['minnow','deep'],
+    colors:[0x5a6e46,0x93a86a,0xe6ecd4], pattern:'spots', body:[1.6,0.28,0.5,0.45,1], teeth:true },
+  { id:'bowfin', name:'Bowfin', region:'marsh', rarity:'Uncommon', kg:[1,5.5], cm:[42,88], value:72, strength:1.0, stamina:105, bite:'strike', bait:['earthworm','minnow'],
+    colors:[0x4a5e3c,0x7a945e,0xe2ead2], pattern:'plain', body:[1.2,0.38,0.5,0.75,0.7] },
+  { id:'oarfish', name:'Oarfish', region:'abyss', rarity:'Epic', kg:[16,80], cm:[240,460], value:720, strength:2.2, stamina:290, bite:'run', bait:['deep','mystic'],
+    colors:[0xb8c4cc,0xe8f0f2,0xd86a5e], pattern:'sheen', body:[2.1,0.24,0.4,1.0,0.6], eel:true },
 ];
 
 export const BAITS = [
@@ -59,6 +109,8 @@ export const BAITS = [
   { id:'spinner', name:'Spinner', icon:'✨', cost:180, attract:1.25, rare:0.08, note:'Flash draws hunters' },
   { id:'deep', name:'Deep Bait', icon:'⚓', cost:320, attract:1.2, rare:0.12, note:'Sinks to giants' },
   { id:'mystic', name:'Mystic Lure', icon:'🔮', cost:700, attract:1.35, rare:0.3, note:'Legends notice this' },
+  { id:'glowfly', name:'Glow Fly', icon:'🪰', cost:450, attract:1.28, rare:0.18, note:'Night and aurora feeders rise' },
+  { id:'stormbait', name:'Storm Bait', icon:'⛈', cost:950, attract:1.42, rare:0.24, note:'Built for surge and giants' },
 ];
 
 export const GEAR = {
@@ -68,21 +120,30 @@ export const GEAR = {
     { name:'Professional Rod', cost:700, cast:1.36, power:1.4 },
     { name:'Deepwater Rod', cost:1500, cast:1.55, power:1.7 },
     { name:'Legendary Rod', cost:3200, cast:1.8, power:2.1 },
+    { name:'Aurora Rod', cost:5200, cast:2.0, power:2.45 },
   ],
   reel: [
     { name:'Basic Reel', cost:0, speed:1 },
     { name:'Smooth Reel', cost:220, speed:1.22 },
     { name:'Power Reel', cost:650, speed:1.48 },
     { name:'Precision Reel', cost:1400, speed:1.8 },
+    { name:'Tempest Reel', cost:2600, speed:2.1 },
   ],
   line: [
     { name:'Standard Line', cost:0, tension:1 },
     { name:'Reinforced Line', cost:200, tension:1.3 },
     { name:'Professional Line', cost:600, tension:1.65 },
     { name:'Deepwater Line', cost:1300, tension:2.1 },
+    { name:'Crystal Braid', cost:2400, tension:2.55 },
   ],
 };
 
 export const TIMES = ['Morning','Afternoon','Sunset','Night'];
-export const WEATHERS = ['Clear','Rain','Fog'];
+export const WEATHERS = ['Clear','Rain','Fog','Storm'];
+export const EVENTS = [
+  { id:'frenzy', name:'FEEDING FRENZY', note:'the water boils - bites come fast, streaks pay double', bite:1.7, rare:0.08 },
+  { id:'aurora', name:'AURORA NIGHT', note:'sky-fire wakes the mythic ones', bite:1.25, rare:0.22 },
+  { id:'surge', name:'STORM SURGE', note:'giants ride the swell - hold the tension green', bite:1.4, rare:0.14 },
+  { id:'golden', name:'GOLDEN HOUR', note:'every catch gleams - coin value up', bite:1.3, rare:0.1 },
+];
 export const RARITY_COLOR = { Common:'#cfe8d8', Uncommon:'#7ee2a0', Rare:'#69c8ff', Epic:'#c89aff', Legendary:'#ffd76a', Mythic:'#ff9ad5' };

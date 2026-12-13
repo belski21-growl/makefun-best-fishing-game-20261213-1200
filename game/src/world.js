@@ -412,6 +412,10 @@ export function buildRegion(region) {
     coral: ['#dec9a0', ['#cbb384', '#f0e2c0', '#b89a6e', '#fff4d8']],
     marsh: ['#314f38', ['#223c2a', '#40644a', '#557a4e', '#6b8a58']],
     abyss: ['#1d3049', ['#14243a', '#2a4462', '#3a5a7a', '#274a5e']],
+    glacier: ['#dcecf2', ['#c4dcea', '#f2f9fc', '#a9cadd', '#e4f2f8']],
+    canyon: ['#b87a4e', ['#9e6238', '#d29a62', '#8a5230', '#e0aa72']],
+    lagoon: ['#7a9a5e', ['#64824c', '#93b274', '#55703f', '#a8c48c']],
+    storm: ['#4a4e56', ['#3a3e46', '#5c626c', '#2e323a', '#6c727c']],
   };
   const [gBase, gFleck] = groundPalettes[region.id] || groundPalettes.emerald;
   const gTex = groundTexture(gBase, gFleck, region.id.length * 131);
@@ -644,6 +648,82 @@ export function buildRegion(region) {
       leg.position.set(lx, 0.6, lz); hut.add(leg);
     }
     hut.position.set(-27, 0, -34); hut.rotation.y = 0.5; g.add(hut);
+  } else if (R === 'glacier') {
+    g.add(mountain(-95, -240, 1.65), mountain(105, -250, 1.8), mountain(0, -295, 2.1));
+    g.add(instancedForest(forestBand(240, -180, 180, -140, -100, 2.6, 0.9, 1.7), 0x2a4a5e));
+    for (let i = 0; i < 26; i++) { // icebergs and floes
+      const berg = new THREE.Mesh(new THREE.ConeGeometry(1.6 + Math.random() * 3.4, 2.5 + Math.random() * 5, 7),
+        mat(0xe8f4fa, 0.35));
+      berg.position.set(-85 + Math.random() * 170, 0.4, -34 - Math.random() * 85);
+      berg.rotation.y = Math.random() * 3; g.add(berg);
+    }
+    for (let i = 0; i < 3; i++) { // aurora ribbons over the shelf
+      const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(320, 16 + i * 7, 48, 1),
+        new THREE.MeshBasicMaterial({ color: [0x69ffb8, 0x69c8ff, 0xb89aff][i], transparent: true,
+          opacity: 0.16 - i * 0.035, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+      const pos = ribbon.geometry.attributes.position;
+      for (let v = 0; v < pos.count; v++) pos.setY(v, pos.getY(v) + Math.sin(pos.getX(v) * 0.035 + i * 1.7) * 7);
+      ribbon.position.set(0, 74 + i * 13, -235 - i * 18); g.add(ribbon);
+    }
+  } else if (R === 'canyon') {
+    for (const [mx, mz, ms] of [[-95, -215, 1.5], [100, -228, 1.7], [-30, -262, 1.9], [55, -275, 1.6]]) {
+      const mesa = new THREE.Mesh(new THREE.CylinderGeometry(34 * ms, 48 * ms, 42 * ms, 9), mat(0xa8623c, 1));
+      mesa.position.set(mx, 12 * ms, mz); g.add(mesa);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(36 * ms, 35 * ms, 5 * ms, 9), mat(0xc47e4c, 1));
+      cap.position.set(mx, 34 * ms, mz); g.add(cap);
+    }
+    for (let i = 0; i < 34; i++) { // saguaro and scrub
+      const side = i % 2 ? 1 : -1;
+      const cactus = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 2.6, 4, 8), mat(0x3f7a4e, 0.9));
+      trunk.position.y = 1.9; cactus.add(trunk);
+      for (const ax of [-0.75, 0.75]) {
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 1.1, 4, 8), mat(0x3f7a4e, 0.9));
+        arm.position.set(ax, 2.3, 0); cactus.add(arm);
+      }
+      cactus.position.set(side * (16 + Math.random() * 70), 0.8, 14 - Math.random() * 40);
+      g.add(cactus);
+    }
+    // waterfall plunge pool backdrop
+    const falls = new THREE.Mesh(new THREE.PlaneGeometry(9, 46),
+      new THREE.MeshBasicMaterial({ color: 0xdff4ff, transparent: true, opacity: 0.55, depthWrite: false }));
+    falls.position.set(-52, 22, -150); g.add(falls);
+  } else if (R === 'lagoon') {
+    g.add(mountain(-90, -232, 1.25, false), mountain(98, -240, 1.35, false));
+    g.add(instancedForest(forestBand(200, -175, 175, -138, -100, 2.6, 0.9, 1.6), 0x4a7a52));
+    for (let i = 0; i < 38; i++) { // sakura canopy trees, petal drift on the water
+      const side = i % 2 ? 1 : -1;
+      const t = tree(side * (14 + Math.random() * 62), 15 - Math.random() * 30, 0.95 + Math.random(), false);
+      t.traverse(o => { if (o.isMesh && o.material && o.material.color) o.material = leafMat([0xf2a8c4, 0xf6c4d8, 0xe88ab0][i % 3]); });
+      g.add(t);
+      const petal = new THREE.Mesh(new THREE.CircleGeometry(0.5 + Math.random() * 0.8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xf6c4d8, transparent: true, opacity: 0.5, depthWrite: false }));
+      petal.rotation.x = -Math.PI / 2;
+      petal.position.set(-55 + Math.random() * 110, 0.16, -8 - Math.random() * 66); g.add(petal);
+    }
+    // vermilion torii gate in the shallows
+    const torii = new THREE.Group();
+    for (const tx of [-4.5, 4.5]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 13, 10), mat(0xc23a2a, 0.7));
+      post.position.set(tx, 5.2, 0); torii.add(post);
+    }
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(15, 1.1, 1.2), mat(0xc23a2a, 0.7));
+    beam.position.y = 12.2; torii.add(beam);
+    const beam2 = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.8, 0.9), mat(0xc23a2a, 0.7));
+    beam2.position.y = 9.6; torii.add(beam2);
+    torii.position.set(26, 0, -78); g.add(torii);
+  } else if (R === 'storm') {
+    g.add(mountain(-85, -228, 1.35, false), mountain(95, -238, 1.5, false));
+    g.add(instancedForest(forestBand(200, -175, 175, -138, -100, 2.6, 0.9, 1.6), 0x24382e));
+    for (let i = 0; i < 30; i++) { // black basalt stacks and surge foam
+      const stack = new THREE.Mesh(new THREE.ConeGeometry(1.8 + Math.random() * 3, 5 + Math.random() * 11, 7), mat(0x2e323a, 1));
+      stack.position.set(-90 + Math.random() * 180, 1.2, -38 - Math.random() * 80);
+      stack.rotation.z = (Math.random() - 0.5) * 0.24; g.add(stack);
+      const foam = new THREE.Mesh(new THREE.RingGeometry(2.2, 3.4 + Math.random() * 2, 18),
+        new THREE.MeshBasicMaterial({ color: 0xeef6fa, transparent: true, opacity: 0.4, depthWrite: false }));
+      foam.rotation.x = -Math.PI / 2;
+      foam.position.set(stack.position.x, 0.18, stack.position.z); g.add(foam);
+    }
   } else {
     // abyss: crystal spires, glowing plants, cave arch
     for (let i = 0; i < 24; i++) {

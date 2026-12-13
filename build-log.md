@@ -72,3 +72,14 @@ under 256 KiB.
 - Karakter proporsi natural (kaki panjang, kepala kecil), animasi gait/breathing/cast lean/reel circle/catch lift, contact shadow.
 - Gunung ridge grid ridged-noise bukan cone, hutan instanced 3 lapis canopy, air normal detail + foam pulse, kabut berlapis, grading exposure per waktu, kabin log, perahu gunwale/oar.
 - Screenshot 4 diambil ulang 1280x720 <256KiB, keen-eyes 1.0.0. Play-test Playwright: WASD 4 arah benar, F fishing, cast, journal 17 SVG, shop terbuka, nol console error, nol request keluar.
+
+## Upgrade round 14 Dec (rank 568/9,613 chase top 50)
+Additive only, no rebuild. Neighbour artifacts ranks 563-567 analysed in
+top10-analysis.md: bigger scale claims, named measured fish, visible depth
+bands, event banners, streak pressure. Added 4 waters (Glacial Shelf,
+Amber Canyon, Sakura Lagoon, Stormbreak Coast) with own props, 19 species
+(36 total, 8 legends), 2 baits (8), 3 gear tiers (16), 4 quests (10),
+event system (frenzy/aurora/surge/golden), catch streak coin multiplier,
+storm weather, 18 depth-band cruisers, named fish banner. Play-test real
+mouse/keyboard: menu, WASD, F, cast; zero console errors, zero external
+requests. Screenshots retaken, all under 256 KiB.

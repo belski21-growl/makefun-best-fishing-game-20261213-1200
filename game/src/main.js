@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { REGIONS, SPECIES, BAITS, GEAR, TIMES, WEATHERS, RARITY_COLOR } from './data.js';
 import { buildSky, buildWater, buildRegion, buildCharacter, buildFish, mat, groundTexture } from './world.js';
 import { AudioEngine } from './audio.js';
+import { fishArtSVG } from './fishart.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -439,8 +440,11 @@ function openShop() {
   }
   BAITS.forEach(b => {
     const owned = save.baits.includes(b.id);
+    const hunters = SPECIES.filter(sp => sp.bait.includes(b.id)).slice(0, 3);
+    const hunterArt = `<div class="baitFishRow">${hunters.map(sp =>
+      `<div class="fishArtWrap" title="${save.journal[sp.id] ? sp.name : 'Undiscovered'}">${fishArtSVG(sp, !!save.journal[sp.id], 'shop')}</div>`).join('')}</div>`;
     cards.push({
-      html: `<h4>${b.icon} ${b.name}</h4><p>${b.note}<br>Attraction ×${b.attract} · rare +${Math.round(b.rare * 100)}%<br>${owned ? '<b style="color:#7ee2a0">In tackle box</b>' : `<span class="price">🪙 ${b.cost}</span>`}</p>`,
+      html: `<h4>${b.icon} ${b.name}</h4><p><span class="flavour">${b.note}</span><br>Attraction ×${b.attract} · rare +${Math.round(b.rare * 100)}%<br>${owned ? '<b style="color:#7ee2a0">In tackle box</b>' : `<span class="price">🪙 ${b.cost}</span>`}</p>${hunterArt}`,
       button: save.bait === b.id ? 'Selected' : owned ? 'Select' : 'Buy',
       disabled: save.bait === b.id, gold: !owned,
       onClick: () => { selectBait(b.id); openShop(); },
@@ -452,12 +456,11 @@ function openJournal() {
   const discovered = Object.keys(save.journal).length;
   const cards = SPECIES.map(sp => {
     const rec = save.journal[sp.id];
-    const c = sp.colors.map(x => '#' + x.toString(16).padStart(6, '0'));
     return { html: `<div class="fishRow">
-      <div class="fishSwatch ${rec ? '' : 'unknown'}" style="background:linear-gradient(180deg,${c[0]},${c[1]} 55%,${c[2]})"></div>
-      <div><h4>${rec ? sp.name : '???'}</h4>
-      <p><span style="color:${RARITY_COLOR[sp.rarity]}">${sp.rarity}</span> · ${REGIONS.find(r => r.id === sp.region).name}<br>
-      ${rec ? `Caught ×${rec.count} · best ${rec.kg} kg / ${rec.cm} cm` : sp.legend ? sp.condition : 'Not yet discovered'}</p></div></div>` };
+      <div class="fishArtWrap">${fishArtSVG(sp, !!rec, 'journal')}</div>
+      <div><div class="fishName">${rec ? sp.name : 'Undiscovered'}</div>
+      <p><span class="rarityLine" style="color:${RARITY_COLOR[sp.rarity]}">${sp.rarity}</span> · ${REGIONS.find(r => r.id === sp.region).name}<br>
+      ${rec ? `Caught ×${rec.count} · best ${rec.kg} kg / ${rec.cm} cm` : sp.legend ? `<span class="flavour">${sp.condition}</span>` : '<span class="flavour">Not yet discovered</span>'}</p></div></div>` };
   });
   openPanel('Collection Journal', `${discovered} of ${SPECIES.length} species discovered · ${save.caught} fish landed · Day ${save.day}`, cards);
 }
@@ -614,6 +617,7 @@ function presentCatch() {
   catchFish.rotation.set(0, 0.25, 0.18);
   if (sp.legend) catchFish.scale.multiplyScalar(1.18);
   $('catchNew').textContent = G.lastCatch.isNew ? '✦ NEW SPECIES DISCOVERED ✦' : '';
+  $('catchArt').innerHTML = fishArtSVG(sp, true, 'catch');
   $('catchName').textContent = sp.name;
   $('catchRarity').textContent = sp.rarity;
   $('catchRarity').style.color = RARITY_COLOR[sp.rarity];

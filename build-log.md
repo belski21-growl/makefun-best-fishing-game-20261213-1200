@@ -48,3 +48,21 @@ under 256 KiB.
   per rarity, sharper snap. Logic test verified FX table per class, break and
   escape state/banner. Zero console errors, zero external requests.
   Headless swiftshader FPS remains CPU-bound; desktop Chrome target.
+
+## Fish illustration + typography revision (13 Dec, user feedback)
+- New game/src/fishart.js: procedural SVG illustration per species for journal,
+  catch panel and shop bait cards. Gradient body, scale rows, forked tail with
+  rays, dorsal/anal/pectoral fins, eye, gill arc, mouth, species patterns
+  (trout rainbow band, carp gold scales + barbels, bass stripe + gape, pike
+  bean spots, salmon silver back, catfish whiskers, clownfish bands, tang
+  palette marking, barracuda bars + teeth, grouper blotches, sailfish sail +
+  bars, manta wings + spots, koi patches + veil tail, eel glow stripe, angler
+  lure + teeth, leviathan crystal shards, deepjaw stone scales + scars).
+  Undiscovered species render the same detailed silhouette dark.
+- 3D fish skin gained matching species signature markings.
+- Typography system: engraved display serif small-caps titles, Optima/Gill
+  Sans panel heads, geometric label sans, tabular numerals, italic serif
+  flavour text. Local system stacks only, no external fonts.
+- Verified: Playwright click test menu/journal/shop, 17 journal fish SVG,
+  18 shop fish SVG, zero console errors, zero external requests. Screenshots
+  retaken 1280x720 under 256 KiB, reviewed keen-eyes 1.0.0.

@@ -822,6 +822,44 @@ function fishSkin(species) {
         g.fillRect(0, Math.random() * h, w, 2 + Math.random() * 5);
       }
     }
+    // species signature markings, matching the journal illustrations
+    const id = species.id;
+    if (id === 'trout') { // rainbow band
+      g.fillStyle = 'rgba(232,106,146,0.72)'; g.fillRect(0, h * 0.46, w, h * 0.15);
+      g.fillStyle = 'rgba(242,176,74,0.8)'; g.fillRect(0, h * 0.52, w, h * 0.05);
+    } else if (id === 'koi') { // violet and rose patches on white silk
+      g.fillStyle = 'rgba(184,154,232,0.88)';
+      g.beginPath(); g.ellipse(w * 0.36, h * 0.4, 34, 20, 0.4, 0, 7); g.fill();
+      g.fillStyle = 'rgba(240,168,200,0.85)';
+      g.beginPath(); g.ellipse(w * 0.68, h * 0.58, 30, 17, -0.3, 0, 7); g.fill();
+      g.fillStyle = 'rgba(232,106,146,0.95)';
+      g.beginPath(); g.arc(w * 0.12, h * 0.3, 9, 0, 7); g.fill();
+    } else if (id === 'tang') { // black palette marking
+      g.fillStyle = 'rgba(16,28,58,0.92)';
+      g.beginPath(); g.ellipse(w * 0.52, h * 0.42, 74, 24, -0.12, 0, 7); g.fill();
+      g.fillStyle = '#f2d13c'; g.fillRect(w * 0.9, 0, w * 0.1, h);
+    } else if (id === 'sailfish') { // cobalt bars
+      g.fillStyle = 'rgba(159,212,238,0.5)';
+      for (let i = 0; i < 9; i++) g.fillRect(26 + i * 24, 0, 7, h * 0.72);
+    } else if (id === 'grouper') { // brown blotches
+      for (let i = 0; i < 26; i++) {
+        g.fillStyle = 'rgba(84,56,42,0.6)';
+        g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 12 + Math.random() * 16, 8 + Math.random() * 9, Math.random(), 0, 7); g.fill();
+      }
+    } else if (id === 'salmon') { // dark back + pink flush
+      g.fillStyle = 'rgba(93,125,140,0.8)'; g.fillRect(0, 0, w, h * 0.4);
+      g.fillStyle = 'rgba(232,160,168,0.45)'; g.fillRect(0, h * 0.52, w, h * 0.12);
+    } else if (id === 'eel') { // glowing flank stripe
+      g.fillStyle = 'rgba(200,255,240,0.95)'; g.fillRect(0, h * 0.47, w, h * 0.07);
+    } else if (id === 'manta') { // pale spots on dark wings
+      for (let i = 0; i < 70; i++) {
+        g.fillStyle = 'rgba(223,234,244,0.85)';
+        g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 1.6 + Math.random() * 3, 0, 7); g.fill();
+      }
+    } else if (id === 'bass') { // stronger lateral stripe + jaw shading
+      g.fillStyle = 'rgba(36,56,30,0.85)'; g.fillRect(0, h * 0.44, w, h * 0.13);
+      g.fillStyle = 'rgba(244,246,226,0.7)'; g.fillRect(0, h * 0.78, w, h * 0.22);
+    }
     // scale arcs over every pattern plus a lateral line, so skin reads as fish up close
     const rnd = seeded(species.id.length * 977);
     g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 1.3;

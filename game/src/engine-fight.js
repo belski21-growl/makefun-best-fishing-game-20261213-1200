@@ -53,7 +53,7 @@ C.presentCatch = function presentCatch() {
   // presentation: fish lifted beside the angler, line still attached
   C.catchFish.position.set(C.player.position.x - 4.9, 2.7, C.player.position.z - 3.2);
   C.catchFish.rotation.set(0, 0.25, 0.18);
-  if (sp.legend) C.catchFish.scale.multiplyScalar(1.18);
+  if (sp.legend) C.catchFish.scale.multiplyScalar(sp.rarity === 'Mythic' ? 1.42 : 1.28); C.FX.slowmo = Math.max(C.FX.slowmo, sp.rarity === 'Mythic' ? 0.9 : sp.legend ? 0.6 : 0);
   $('catchNew').textContent = C.G.lastCatch.isNew ? '✦ NEW SPECIES DISCOVERED ✦' : '';
   $('catchArt').innerHTML = fishArtSVG(sp, true, 'catch');
   $('catchName').textContent = sp.name;
@@ -104,13 +104,21 @@ C.resolveCatch = function resolveCatch(keep) {
 }
 
 // fight simulation step, also used by the logic tests
+// distinct fight archetypes: trout dart, carp pull heavy, marlin run long
+C.fishArchetype = function fishArchetype(sp) {
+  if (['tempest','sailfish','barracuda','leviathan','oarfish'].includes(sp.id) || sp.bite === 'run') return { name:'runner', surgeGap:0.72, surgePow:1.35, run:1.7, staminaDrain:0.85, leap:1.5 };
+  if (['carp','phoenix','catfish','grouper','sturgeon','halibut','manta'].includes(sp.id) || sp.bite === 'slow') return { name:'heavy', surgeGap:1.45, surgePow:0.82, run:0.72, staminaDrain:0.7, leap:0.55 };
+  return { name:'dart', surgeGap:0.58, surgePow:0.9, run:1.05, staminaDrain:1.2, leap:1.0 };
+}
 C.fightStep = function fightStep(dt, reeling, counter) {
   const sp = C.G.hooked; if (!sp) return null;
-  C.G.fishPhase += dt * (1.6 + sp.strength);
+  const arch = C.fishArchetype(sp); C.G.arch = arch;
+  const stormBoost = sp.id === 'tempest' && C.G.weather === 'Storm' ? 1.3 : sp.id === 'aurora' && C.G.timeIdx === 3 ? 1.15 : 1;
+  C.G.fishPhase += dt * (1.6 + sp.strength) * (arch.name === 'dart' ? 1.35 : arch.name === 'heavy' ? 0.75 : 1);
   C.G.surgeT -= dt;
   if (C.G.surgeT <= 0) {
-    C.G.surgeT = rand(1.1, 2.6) / (0.7 + sp.strength * 0.35);
-    C.G.surge = rand(0.25, 1) * sp.strength * (C.G.stamina / C.G.staminaMax * 0.7 + 0.45);
+    C.G.surgeT = rand(1.1, 2.6) * arch.surgeGap / (0.7 + sp.strength * 0.35);
+    C.G.surge = rand(0.25, 1) * sp.strength * arch.surgePow * stormBoost * (C.G.stamina / C.G.staminaMax * 0.7 + 0.45);
     C.G.fishDir = Math.random() > 0.5 ? 1 : -1;
     if (sp.id === 'eel') C.G.fishDir = Math.random() > 0.5 ? 1 : -1; // phantom changes
   }
@@ -121,11 +129,11 @@ C.fightStep = function fightStep(dt, reeling, counter) {
     C.G.tension += dt * (0.55 + pull * 0.75);
     const gain = C.gearOf('reel').speed * (C.G.tension > 0.82 ? 0.35 : 1);
     C.G.distance -= dt * 3.1 * gain * (1.15 - sp.strength * 0.16);
-    C.G.stamina -= dt * (7.5 + (C.G.tension > 0.5 && C.G.tension < 0.85 ? 6 : 0));
+    C.G.stamina -= dt * arch.staminaDrain * (7.5 + (C.G.tension > 0.5 && C.G.tension < 0.85 ? 6 : 0));
     if (Math.random() < dt * 9) C.audio.reel();
   } else {
     C.G.tension -= dt * 0.85;
-    C.G.distance += dt * (1.1 + C.G.surge * 2.6) * (0.6 + sp.strength * 0.3);
+    C.G.distance += dt * (1.1 + C.G.surge * 2.6) * arch.run * (0.6 + sp.strength * 0.3);
     C.G.stamina = Math.min(C.G.staminaMax, C.G.stamina + dt * 3.2);
   }
   C.G.tension = clamp(C.G.tension, 0, 1.25);

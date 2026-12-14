@@ -148,7 +148,7 @@ C.animate = function animate() {
     const angle = Math.sin(C.G.fishPhase * 0.55) * 0.55 + C.G.fishDir * C.G.surge * 0.35;
     const fx = C.player.position.x + Math.sin(angle) * C.G.distance * 0.62;
     const fz = C.player.position.z - Math.cos(angle) * C.G.distance * 0.82 - 3;
-    const leap = C.G.surge > 0.62 && Math.sin(C.G.fishPhase * 2.2) > 0.66 ? Math.sin(C.G.fishPhase * 2.2) * 2.15 : 0;
+    const leapPow = (C.G.arch ? C.G.arch.leap : 1); const leap = C.G.surge > 0.62 && Math.sin(C.G.fishPhase * 2.2) > 0.66 ? Math.sin(C.G.fishPhase * 2.2) * 2.15 * leapPow : 0;
     C.catchFish.position.set(fx, -0.35 + leap + Math.sin(t * 3.1) * 0.14, fz);
     C.catchFish.rotation.y = Math.PI / 2 + angle + Math.sin(t * 5) * 0.3;
     C.catchFish.rotation.z = leap > 0 ? -0.72 : Math.sin(t * 4) * 0.2;
@@ -157,7 +157,7 @@ C.animate = function animate() {
     C.catchFish.userData.tail.rotation.y = Math.sin(t * (7 + sp.strength * 3)) * 0.68;
     C.catchFish.userData.body.rotation.y = Math.sin(t * (7 + sp.strength * 3) - 0.8) * 0.2;
     C.catchFish.userData.fins.forEach((fin, fi) => { fin.rotation.z = -0.3 + Math.sin(t * 13 + fi * 3.1) * 0.45; });
-    if (Math.random() < dt * (1.6 + C.G.surge * 4.5)) C.splashAt(C.catchFish.position, C.G.surge > 0.72);
+    if (Math.random() < dt * (2.2 + C.G.surge * 6)) C.splashAt(C.catchFish.position, C.G.surge > 0.72); if (leap > 0.4 && Math.random() < dt * 10) C.burstDroplets(C.catchFish.position, 18, 1.1);
     $('tensionNeedle').style.left = clamp(C.G.tension, 0, 1) * 100 + '%';
     $('staminaFill').style.width = clamp(C.G.stamina / C.G.staminaMax * 100, 0, 100) + '%';
     $('staminaPct').textContent = Math.round(clamp(C.G.stamina / C.G.staminaMax * 100, 0, 100)) + '%';

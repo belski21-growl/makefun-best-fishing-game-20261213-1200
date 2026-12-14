@@ -68,6 +68,9 @@ export class AudioEngine {
   }
   cast() { this.noise(0.35, 0.06, 1600); }
   splash(big = false) { this.noise(big ? 0.7 : 0.4, big ? 0.22 : 0.12, big ? 700 : 1100); this.tone(180, 0.3, 'sine', 0.05, 70); }
+  nibble() { this.tone(620, 0.09, 'sine', 0.04); this.noise(0.12, 0.035, 1300); }
+  surge() { this.noise(0.32, 0.09, 750); this.tone(240, 0.3, 'sine', 0.05, 420); }
+  land() { this.splash(true); this.tone(392, 0.35, 'triangle', 0.09, 587); }
   bite() { this.tone(880, 0.14, 'sine', 0.1); this.tone(1174, 0.2, 'sine', 0.1, null, 0.13); }
   hook() { this.tone(520, 0.18, 'triangle', 0.12, 880); this.splash(); }
   reel() { this.noise(0.09, 0.028, 2600); }

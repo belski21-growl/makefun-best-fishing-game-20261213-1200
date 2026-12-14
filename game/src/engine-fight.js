@@ -4,6 +4,7 @@ import { $, clamp, lerp, rand } from './util.js';
 import { TIMES, RARITY_COLOR } from './data-gear.js';
 import { QUESTS } from './data-quests.js';
 import { fishArtSVG } from './ui-fish-art.js';
+import { buildFish } from './render-fish.js';
 
 export function createFight(C) {
 C.endFight = function endFight(outcome) {
@@ -37,16 +38,19 @@ C.endFight = function endFight(outcome) {
   C.G.mode = 'fishing'; C.G.hooked = null;
   C.refreshHud();
 }
+const rankOf = r => ['Common','Uncommon','Rare','Epic','Legendary','Mythic'].indexOf(r);
 C.presentCatch = function presentCatch() {
+  if (C.G.mode === 'catch' || !C.G.hooked) return;
   const sp = C.G.hooked;
   const sizeRoll = Math.pow(Math.random(), 1.6);
   const kg = +(lerp(sp.kg[0], sp.kg[1], sizeRoll)).toFixed(1);
   const cm = Math.round(lerp(sp.cm[0], sp.cm[1], sizeRoll));
-  const streakMult = 1 + Math.min(C.save.streak || 0, 8) * 0.12;
+  const streakMult = (1 + Math.min(C.save.streak || 0, 8) * 0.12) * (C.G.event && C.G.event.id === 'frenzy' ? 2 : 1);
   const value = Math.round(sp.value * (0.55 + sizeRoll * 1.5) * streakMult * (C.G.event && C.G.event.id === 'golden' ? 1.5 : 1));
   C.G.lastCatch = { sp, kg, cm, value, isNew: !C.save.journal[sp.id] };
   C.G.mode = 'catch'; C.G.landAnim = 0;
   // class effects fire at the water where the fish was landed
+  if (!C.catchFish) { C.catchFish = buildFish(sp, 1); C.catchFish.position.copy(C.G.bobberPos); C.scene.add(C.catchFish); }
   const fx = C.catchEffects(sp, C.catchFish.position.clone());
   $('catchSheet').className = 'sheet panel ' + fx.frame;
   
@@ -62,26 +66,33 @@ C.presentCatch = function presentCatch() {
   $('catchKg').textContent = kg + ' kg';
   $('catchCm').textContent = cm + ' cm';
   $('catchValue').textContent = '🪙 ' + value;
+  const eatGain = Math.round(clamp(10 + kg * 4 + rankOf(sp.rarity) * 6, 12, 80));
+  C.G.lastCatch.eatGain = eatGain;
+  $('btnEat').textContent = `Eat (+⚡${eatGain})`;
+  $('btnKeep').textContent = `Sell (🪙${value})`;
   $('catchNote').textContent = sp.legend
     ? 'A legend of the deep, landed by reading the water. The journal will remember this.'
     : `Caught in ${C.region.name} on ${C.baitOf().name}, ${TIMES[C.G.timeIdx].toLowerCase()}, ${C.G.weather.toLowerCase()} skies.`;
   $('catchOverlay').classList.add('open');
-  C.audio.catchFanfare(sp.rarity);
+  C.audio.land(); C.audio.catchFanfare(sp.rarity);
   C.refreshHud();
 }
-C.resolveCatch = function resolveCatch(keep) {
-  const { sp, kg, cm, value } = C.G.lastCatch;
+C.resolveCatch = function resolveCatch(choice) {
+  const keep = choice === true || choice === 'sell'; const eat = choice === 'eat';
+  if (C.G.mode !== 'catch' || !C.G.lastCatch) return;
+  const { sp, kg, cm, value, eatGain = 20 } = C.G.lastCatch; C.G.lastCatch = null;
   C.save.caught++;
   C.save.streak = (C.save.streak || 0) + 1; C.save.bestStreak = Math.max(C.save.bestStreak || 0, C.save.streak);
   const rec = C.save.journal[sp.id] || { count: 0, kg: 0, cm: 0 };
   rec.count++; rec.kg = Math.max(rec.kg, kg); rec.cm = Math.max(rec.cm, cm);
   C.save.journal[sp.id] = rec;
   if (keep) { C.save.coins += value; C.audio.coin(); }
-  const xpGain = Math.round((keep ? 14 : 30) + value / 18 + (sp.legend ? 160 : 0));
+  if (eat) { C.save.stamina = Math.min(C.save.maxStamina || 100, (C.save.stamina ?? 100) + eatGain); C.audio.coin(); }
+  const xpGain = Math.round((keep ? 14 : eat ? 20 : 30) + value / 18 + (sp.legend ? 160 : 0));
   C.save.xp += xpGain;
-  while (C.save.xp >= C.save.level * 120) { C.save.xp -= C.save.level * 120; C.save.level++; C.showBanner('LEVEL ' + C.save.level, 'The realm opens a little wider'); }
+  while (C.save.xp >= C.save.level * 120) { C.save.xp -= C.save.level * 120; C.save.level++; C.save.maxStamina = Math.min(200, (C.save.maxStamina || 100) + 5); C.save.stamina = Math.min(C.save.maxStamina, (C.save.stamina ?? 100) + 25); C.showBanner('LEVEL ' + C.save.level, 'The realm opens a little wider · max stamina up'); }
   // quest checks
-  const rank = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic'].indexOf(sp.rarity);
+  const rank = rankOf(sp.rarity);
   const before = C.save.quest;
   if (C.save.quest === 0 && C.save.caught >= 5) C.save.quest = 1;
   if (C.save.quest === 1 && rank >= 2) { C.save.quest = 2; C.save.questDone = Math.max(C.save.questDone, 1); }
@@ -94,9 +105,9 @@ C.resolveCatch = function resolveCatch(keep) {
   if (C.save.quest === 8 && C.save.caught >= 40) C.save.quest = 9;
   if (C.save.quest === 9 && Object.keys(C.save.journal).length >= 30) C.save.quest = 10;
   if (C.save.quest > before) {
-    const reward = QUESTS[before].reward; C.save.coins += reward;
+    const reward = QUESTS.slice(before, C.save.quest).reduce((s,q)=>s+q.reward,0); C.save.coins += reward;
     C.toast(`Quest complete! +🪙${reward}`);
-  } else C.toast((keep ? `Sold for 🪙${value} · +${xpGain} XP` : `Released with respect · +${xpGain} XP`) + (C.save.streak > 1 ? ` · 🔥 streak x${C.save.streak}` : ''));
+  } else C.toast((keep ? `Sold for 🪙${value} · +${xpGain} XP` : eat ? `Ate the catch · +⚡${eatGain} stamina · +${xpGain} XP` : `Released with respect · +${xpGain} XP`) + (C.save.streak > 1 ? ` · 🔥 streak x${C.save.streak}` : ''));
   C.persist();
   $('catchOverlay').classList.remove('open');
   if (C.catchFish) { C.scene.remove(C.catchFish); C.catchFish = null; }
@@ -119,7 +130,7 @@ C.fightStep = function fightStep(dt, reeling, counter) {
   if (C.G.surgeT <= 0) {
     C.G.surgeT = rand(1.1, 2.6) * arch.surgeGap / (0.7 + sp.strength * 0.35);
     C.G.surge = rand(0.25, 1) * sp.strength * arch.surgePow * stormBoost * (C.G.stamina / C.G.staminaMax * 0.7 + 0.45);
-    C.G.fishDir = Math.random() > 0.5 ? 1 : -1;
+    C.G.fishDir = Math.random() > 0.5 ? 1 : -1; if (C.G.surge > 0.65) C.audio.surge();
     if (sp.id === 'eel') C.G.fishDir = Math.random() > 0.5 ? 1 : -1; // phantom changes
   }
   C.G.surge = Math.max(0, C.G.surge - dt * 0.55);
@@ -130,6 +141,7 @@ C.fightStep = function fightStep(dt, reeling, counter) {
     const gain = C.gearOf('reel').speed * (C.G.tension > 0.82 ? 0.35 : 1);
     C.G.distance -= dt * 3.1 * gain * (1.15 - sp.strength * 0.16);
     C.G.stamina -= dt * arch.staminaDrain * (7.5 + (C.G.tension > 0.5 && C.G.tension < 0.85 ? 6 : 0));
+    C.save.stamina = Math.max(0, (C.save.stamina ?? 100) - dt * 0.55);
     if (Math.random() < dt * 9) C.audio.reel();
   } else {
     C.G.tension -= dt * 0.85;

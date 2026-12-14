@@ -1,7 +1,7 @@
 // Realm of the Deep: wiring only. Each module is one clear job; they share
 // state through the context object C.
 import { loadSave, persistSave } from './save.js';
-import { GEAR, BAITS } from './data-gear.js';
+import { GEAR, BAITS, FOODS } from './data-gear.js';
 import { SPECIES } from './data-species.js';
 import { REGIONS } from './data-regions.js';
 import { createScene } from './render-scene.js';
@@ -37,7 +37,7 @@ createStage(C);
 // logic self-test hook for automated verification
 window.__realm = { G: C.G, renderer: C.renderer, scene: C.scene, save: () => C.save,
   fightStep: C.fightStep, pickSpecies: C.pickSpecies, eligibleSpecies: C.eligibleSpecies,
-  SPECIES, BAITS, GEAR, REGIONS, FX: C.FX, CATCH_FX: C.CATCH_FX, catchEffects: C.catchEffects,
+  SPECIES, BAITS, GEAR, FOODS, REGIONS, C, resolveCatch: C.resolveCatch, presentCatch: C.presentCatch, openShop: C.openShop, FX: C.FX, CATCH_FX: C.CATCH_FX, catchEffects: C.catchEffects,
   endFight: C.endFight, hookFish: C.hookFish, player: C.player, camera: C.camera,
   setHooked: sp => { C.G.hooked = sp; C.G.staminaMax = sp.stamina; C.G.stamina = sp.stamina;
     C.G.distance = 30; C.G.tension = 0.4; C.G.surge = 0; C.G.surgeT = 99; C.G.fishPhase = 0; } };

@@ -10,7 +10,7 @@ C.stageShot = function stageShot(name) {
   C.audio.setMuted(true);
   if (name === 'hero') {
     C.setRegion('emerald', false); C.G.timeIdx = 2; C.G.weather = 'Clear'; C.applyEnvironment();
-    C.save.coins = 12450; C.save.level = 18; C.save.caught = 47; C.save.streak = 6; C.save.bestStreak = 6;
+    C.save.coins = 12450; C.save.level = 18; C.save.caught = 47; C.save.stamina = 72; C.save.maxStamina = 100; C.save.streak = 6; C.save.bestStreak = 6;
     C.G.event = EVENTS[0]; C.applyEnvironment();
     C.G.mode = 'waiting';
     C.G.hooked = SPECIES.find(s => s.id === 'salmon'); C.G.hookedCm = 96;
@@ -25,7 +25,7 @@ C.stageShot = function stageShot(name) {
     C.setRegion('emerald', false); C.G.timeIdx = 0; C.G.weather = 'Clear'; C.applyEnvironment();
     C.save.coins = 12450; C.save.level = 18; C.save.caught = 47;
     C.G.hooked = SPECIES.find(s => s.id === 'pike');
-    C.G.castDist = 30; C.G.bobberPos.set(4, 0.12, -26);
+    C.G.mode = 'bite'; C.G.castDist = 30; C.G.bobberPos.set(4, 0.12, -26);
     C.hookFish(); C.G.tension = 0.68; C.G.stamina = C.G.staminaMax * 0.55; C.G.distance = 17; C.G.surge = 0.9; C.G.fishDir = 1;
     C.G.hookedCm = 118; $('fightName').textContent = 'Northern Pike · ~118 cm · Rare';
     C.catchFish.position.set(6.8, 2.2, -15); C.catchFish.scale.setScalar(2.0);
@@ -41,7 +41,7 @@ C.stageShot = function stageShot(name) {
     C.catchEffects(C.G.hooked, C.catchFish.position.clone()); // rays and sparkles around the presented fish
     C.FX.slowmo = 0; C.FX.shake = 0;
     // fixed legendary numbers for a readable presentation
-    $('catchKg').textContent = '184.0 kg'; $('catchCm').textContent = '462 cm'; $('catchValue').textContent = '🪙 4,850';
+    $('catchKg').textContent = '184.0 kg'; $('catchCm').textContent = '462 cm'; $('catchValue').textContent = '🪙 4,850'; $('btnKeep').textContent = 'Sell (🪙4,850)';
   } else if (name === 'journal') {
     C.setRegion('coral', false); C.G.timeIdx = 1; C.G.weather = 'Clear'; C.applyEnvironment();
     C.save.coins = 12450; C.save.level = 18; C.save.caught = 47;

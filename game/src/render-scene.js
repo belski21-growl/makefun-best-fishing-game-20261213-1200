@@ -75,6 +75,15 @@ C.motes = (() => {
   const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xfff2c8, size: 0.14, transparent: true, opacity: 0.75 }));
   C.scene.add(pts); return pts;
 })();
+// underwater bubbles and plankton, ecosystem depth cue
+C.bubbles = (() => {
+  const n = 320, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { pos[i*3] = rand(-70, 70); pos[i*3+1] = rand(-3.1, -0.25); pos[i*3+2] = rand(-85, 4); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xcfefff, size: 0.11, transparent: true, opacity: 0.55, depthWrite: false }));
+  C.scene.add(pts); return pts;
+})();
 // rain
 C.rain = (() => {
   const n = 900, pos = new Float32Array(n * 3);
@@ -209,7 +218,7 @@ for (let i = 0; i < 18; i++) {
   const f = buildFish(sp, rand(0.8, 1.5));
   f.position.set(rand(-42, 42), [-0.55, -1.35, -2.3][band], rand(-58, -12));
   C.scene.add(f);
-  C.cruisers.push({ mesh: f, angle: rand(0, 6.28), speed: rand(0.25, 0.6), cx: f.position.x, cz: f.position.z, r: rand(6, 15) });
+  C.cruisers.push({ mesh: f, angle: rand(0, 6.28), speed: rand(0.25, 0.6), cx: f.position.x, cz: f.position.z, r: rand(6, 15), depth: [-0.55, -1.35, -2.3][band] });
 }
 C.catchFish = null; // presentation / fight fish mesh
 

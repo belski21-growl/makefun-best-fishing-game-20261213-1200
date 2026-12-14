@@ -35,8 +35,13 @@ export const GEAR = {
   ],
 };
 
+export const FOODS = [
+  { id:'rations', name:'Trail Rations', icon:'🍞', cost:40, stamina:25, note:'A dockside bite between casts' },
+  { id:'fishmeal', name:'Grilled Fish Meal', icon:'🍽', cost:90, stamina:60, note:'Hot, hearty, back to the water' },
+  { id:'feast', name:'Realm Feast', icon:'🍲', cost:180, stamina:999, note:'Full stamina, legend-sized appetite' },
+];
 export const TIMES = ['Morning','Afternoon','Sunset','Night'];
-export const WEATHERS = ['Clear','Rain','Fog','Storm'];
+export const WEATHERS = ['Clear','Cloudy','Rain','Fog','Storm'];
 export const EVENTS = [
   { id:'frenzy', name:'FEEDING FRENZY', note:'the water boils - bites come fast, streaks pay double', bite:1.7, rare:0.08 },
   { id:'aurora', name:'AURORA NIGHT', note:'sky-fire wakes the mythic ones', bite:1.25, rare:0.22 },

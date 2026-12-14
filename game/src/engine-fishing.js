@@ -43,13 +43,16 @@ C.startFishing = function startFishing() {
 }
 C.beginCharge = function beginCharge() {
   if (C.G.mode !== 'fishing') return;
+  if ((C.save.stamina ?? 100) < 5) { C.toast('Exhausted — eat a catch or buy food in the Shop'); C.audio.warning(); return; }
   C.G.charging = true; C.G.castPower = 0; $('castMeter').style.display = 'block';
 }
 C.releaseCast = function releaseCast() {
   if (!C.G.charging) return;
   C.G.charging = false; $('castMeter').style.display = 'none';
   const power = clamp(C.G.castPower, 0.08, 1);
-  const dist = (10 + power * 30) * C.gearOf('rod').cast;
+  C.save.stamina = Math.max(0, (C.save.stamina ?? 100) - 5); C.persist();
+  const tired = C.save.stamina < 25 ? 0.82 : 1;
+  const dist = (10 + power * 30) * C.gearOf('rod').cast * tired;
   const dir = new THREE.Vector3(Math.sin(C.G.playerYaw + Math.PI), 0, Math.cos(C.G.playerYaw + Math.PI));
   // cast toward open water (-z) with a little aim from camera yaw
   const aim = new THREE.Vector3(Math.sin(C.G.yaw) * 0.35, 0, -1).normalize();
@@ -70,12 +73,14 @@ C.landBobber = function landBobber() {
   C.G.mode = 'waiting'; C.refreshHud();
 }
 C.triggerBite = function triggerBite() {
+  if (C.G.mode !== 'waiting' || !C.G.hooked) return;
   C.G.mode = 'bite';
   C.G.biteWindow = C.G.hooked.bite === 'ambush' ? 0.75 : C.G.hooked.bite === 'inspect' ? 1.5 : 1.1;
   $('biteFlash').style.display = 'block';
   C.splashAt(C.G.bobberPos, true); C.audio.bite(); C.refreshHud();
 }
 C.hookFish = function hookFish() {
+  if (C.G.mode !== 'bite' || !C.G.hooked) return;
   $('biteFlash').style.display = 'none';
   const sp = C.G.hooked;
   C.G.mode = 'fight'; C.G.resolved = false; C.G.hookAnim = 0;
@@ -91,6 +96,7 @@ C.hookFish = function hookFish() {
   C.refreshHud();
 }
 C.missHook = function missHook(reason) {
+  if (!['waiting','bite'].includes(C.G.mode)) return;
   $('biteFlash').style.display = 'none';
   C.G.mode = 'fishing'; C.bobber.visible = false; C.G.hooked = null;
   C.toast(reason); C.audio.escape(); C.refreshHud();

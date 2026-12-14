@@ -47,8 +47,9 @@ $('btnMap').onclick = C.openMap;
 $('btnTime').onclick = () => { if (C.G.mode !== 'menu') C.advanceTime(); };
 $('btnHelp').onclick = () => $('helpOverlay').classList.add('open');
 $('btnSound').onclick = () => { C.audio.start(); C.audio.setMuted(!C.audio.muted); $('btnSound').textContent = C.audio.muted ? '🔇 Muted' : '🔊 Sound'; };
-$('btnKeep').onclick = () => C.resolveCatch(true);
-$('btnRelease').onclick = () => C.resolveCatch(false);
+$('btnKeep').onclick = () => C.resolveCatch('sell');
+$('btnEat').onclick = () => C.resolveCatch('eat');
+$('btnRelease').onclick = () => C.resolveCatch('release');
 
 // ---------- minimap ----------
 }

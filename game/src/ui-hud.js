@@ -26,6 +26,10 @@ C.refreshHud = function refreshHud() {
   $('statCoins').textContent = '🪙 ' + C.save.coins.toLocaleString();
   $('statCaught').textContent = '🎣 ' + C.save.caught;
   $('statDay').textContent = 'Day ' + C.save.day;
+  const stam = Math.round(C.save.stamina ?? 100), maxStam = C.save.maxStamina || 100;
+  $('statStamina').textContent = '⚡ ' + stam + '/' + maxStam;
+  $('staminaBar').style.width = clamp(stam / maxStam * 100, 0, 100) + '%';
+  $('staminaBar').style.background = stam < 25 ? '#ff6a5c' : stam < 50 ? '#ffd76a' : 'linear-gradient(90deg,#69d5d0,#ffd76a)';
   $('gearRod').textContent = C.gearOf('rod').name;
   $('gearReel').textContent = C.gearOf('reel').name;
   $('gearLine').textContent = C.gearOf('line').name;

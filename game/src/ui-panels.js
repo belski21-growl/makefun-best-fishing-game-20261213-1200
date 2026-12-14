@@ -2,7 +2,7 @@
 import { $ } from './util.js';
 import { REGIONS } from './data-regions.js';
 import { SPECIES } from './data-species.js';
-import { BAITS, GEAR, RARITY_COLOR } from './data-gear.js';
+import { BAITS, GEAR, FOODS, RARITY_COLOR } from './data-gear.js';
 import { fishArtSVG } from './ui-fish-art.js';
 
 export function createPanels(C) {
@@ -56,6 +56,20 @@ C.openShop = function openShop() {
       button: C.save.bait === b.id ? 'Selected' : owned ? 'Select' : 'Buy',
       disabled: C.save.bait === b.id, gold: !owned,
       onClick: () => { C.selectBait(b.id); C.openShop(); },
+    });
+  });
+  FOODS.forEach(f => {
+    const full = (C.save.stamina ?? 100) >= (C.save.maxStamina || 100);
+    cards.push({
+      html: `<h4>${f.icon} ${f.name}</h4><p><span class="flavour">${f.note}</span><br>Restores <b style="color:#ffd76a">⚡${f.stamina >= 999 ? 'full' : f.stamina} stamina</b> · now ⚡${Math.round(C.save.stamina ?? 100)}/${C.save.maxStamina || 100}<br><span class="price">🪙 ${f.cost}</span></p>`,
+      button: full ? 'Stamina full' : 'Buy & Eat', disabled: full, gold: true,
+      onClick: () => {
+        if (C.save.coins < f.cost) { C.toast('Not enough coins for food'); return; }
+        C.save.coins -= f.cost;
+        C.save.stamina = Math.min(C.save.maxStamina || 100, (C.save.stamina ?? 100) + f.stamina);
+        C.persist(); C.audio.coin(); C.refreshHud(); C.openShop();
+        C.toast(`${f.icon} ${f.name} · stamina ⚡${Math.round(C.save.stamina)}`);
+      },
     });
   });
   C.openPanel('Tackle Shop', `Gear changes the cast, the fight and the fish. You have 🪙 ${C.save.coins.toLocaleString()}.`, cards);

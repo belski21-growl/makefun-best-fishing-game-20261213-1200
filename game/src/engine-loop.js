@@ -12,6 +12,9 @@ C.animate = function animate() {
   elapsed += dt; const t = elapsed;
   C.waterKit.uniforms.time.value = t;
   C.motes.rotation.y = t * 0.008;
+  if (C.bubbles) { const bp = C.bubbles.geometry.attributes.position;
+    for (let i = 0; i < bp.count; i++) { let y = bp.getY(i) + dt * 0.35; if (y > -0.2) y = -3.1; bp.setY(i, y); }
+    bp.needsUpdate = true; }
   C.sky.clouds.children.forEach((c, i) => { c.position.x += dt * (0.5 + i * 0.03); if (c.position.x > 260) c.position.x = -260; });
   if (C.rain.visible) {
     const pos = C.rain.geometry.attributes.position;
@@ -74,7 +77,7 @@ C.animate = function animate() {
   }
   C.cruisers.forEach((c, i) => {
     c.angle += dt * c.speed * 0.32;
-    c.mesh.position.set(c.cx + Math.cos(c.angle) * c.r, -0.85 + Math.sin(t * 1.3 + i) * 0.16, c.cz + Math.sin(c.angle) * c.r * 0.55);
+    c.mesh.position.set(c.cx + Math.cos(c.angle) * c.r, (c.depth ?? -0.85) + Math.sin(t * 1.3 + i) * 0.16, c.cz + Math.sin(c.angle) * c.r * 0.55);
     c.mesh.rotation.y = -c.angle;
     c.mesh.userData.tail.rotation.y = Math.sin(t * 6 + i * 2) * 0.55;
     c.mesh.userData.body.rotation.y = Math.sin(t * 6 + i * 2 - 0.7) * 0.16;
@@ -130,7 +133,7 @@ C.animate = function animate() {
     C.G.waitT += dt;
     const nibbleEvery = C.G.hooked.bite === 'nibble' ? 0.9 : C.G.hooked.bite === 'inspect' ? 1.6 : 1.25;
     if (C.G.waitT > nibbleEvery * (C.G.nibbles + 1) && C.G.waitT < C.G.biteAt - 0.4) {
-      C.G.nibbles++; C.splashAt(C.G.bobberPos); C.audio.tone(620, 0.09, 'sine', 0.04);
+      C.G.nibbles++; C.splashAt(C.G.bobberPos); C.audio.nibble();
       C.toast(C.G.hooked.bite === 'inspect' ? 'Something huge is circling the bait…' : 'Nibble… wait for the dip');
     }
     if (C.G.waitT >= C.G.biteAt) C.triggerBite();

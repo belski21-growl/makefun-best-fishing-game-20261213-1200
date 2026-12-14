@@ -19,6 +19,7 @@ C.applyEnvironment = function applyEnvironment() {
   let p = { ...palettes[time] };
   if (C.region.id === 'abyss') { p.top = 0x081a33; p.bot = 0x1c4468; p.fog = 0x102a44; p.hemi = 0.78; p.sunI = Math.max(p.sunI, 1.25); }
   if (C.G.weather === 'Fog') { p.fog = 0xaebfb2; }
+  if (C.G.weather === 'Cloudy') { p.sunI *= 0.78; p.hemi *= 0.9; p.fog = 0xb8c8c4; }
   if (C.G.weather === 'Rain') { p.sunI *= 0.62; p.hemi *= 0.8; }
   if (C.G.weather === 'Storm') { p.sunI *= 0.45; p.hemi *= 0.66; p.fog = 0x7e93a8; }
   C.sky.uniforms.top.value.set(p.top); C.sky.uniforms.bottom.value.set(p.bot);
@@ -44,6 +45,7 @@ C.applyEnvironment = function applyEnvironment() {
 C.fishActivity = function fishActivity() {
   const t = TIMES[C.G.timeIdx];
   let a = t === 'Morning' || t === 'Sunset' ? 1.22 : t === 'Night' ? 1.02 : 0.92;
+  if (C.G.weather === 'Cloudy') a *= 1.05;
   if (C.G.weather === 'Rain') a *= 1.14;
   if (C.G.weather === 'Fog') a *= 1.06;
   if (C.G.weather === 'Storm') a *= 1.28;

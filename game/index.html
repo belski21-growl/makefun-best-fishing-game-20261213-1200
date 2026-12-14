@@ -47,38 +47,38 @@
   #brand p { font-family: var(--font-label); font-size: 10px; font-weight: 600; letter-spacing: 3.4px; color: #a8d8d2; margin-top: 3px; text-transform: uppercase; }
   #stats { display: flex; gap: 8px; align-items: stretch; }
   .stat { padding: 7px 13px; text-align: center; min-width: 86px; }
-  .stat b { display: block; font-family: var(--font-num); font-size: 18px; font-weight: 700; letter-spacing: .4px; font-variant-numeric: tabular-nums; }
-  .stat span { font-family: var(--font-label); font-size: 9px; font-weight: 600; letter-spacing: 2.6px; color: #a8d8d2; text-transform: uppercase; }
+  .stat b { display: block; font-family: var(--font-num); font-size: 22px; font-weight: 700; letter-spacing: .4px; font-variant-numeric: tabular-nums; }
+  .stat span { font-family: var(--font-label); font-size: 10px; font-weight: 600; letter-spacing: 2.6px; color: #a8d8d2; text-transform: uppercase; }
   #quest { position: absolute; top: 92px; right: 16px; padding: 10px 14px; width: 248px; }
   #quest h3 { font-family: var(--font-head); font-size: 12.5px; font-weight: 700; letter-spacing: 3px; font-variant: small-caps; color: #ffd76a; text-transform: uppercase; }
-  #quest p { font-family: var(--font-flavour); font-style: italic; font-size: 15px; margin-top: 3px; line-height: 1.35; }
-  #quest .bar { height: 7px; border-radius: 4px; background: rgba(255,255,255,.16); margin-top: 7px; overflow: hidden; }
+  #quest p { font-family: var(--font-flavour); font-style: italic; font-size: 16.5px; margin-top: 3px; line-height: 1.35; }
+  #quest .bar { height: 9px; border-radius: 4px; background: rgba(255,255,255,.16); margin-top: 7px; overflow: hidden; }
   #quest .bar i { display: block; height: 100%; background: linear-gradient(90deg,#69d5d0,#ffd76a); border-radius: 4px; }
   #regionCard { position: absolute; top: 92px; left: 16px; padding: 10px 15px;
     width: min(348px, 34vw); box-sizing: border-box; }
-  #regionCard h2 { font-size: 23px; letter-spacing: 1.2px; font-variant: small-caps; }
+  #regionCard h2 { font-size: 25px; letter-spacing: 1.2px; font-variant: small-caps; }
   #regionCard p { font-family: var(--font-flavour); font-style: italic; font-size: 13.5px; color: #bfe3de; margin-top: 2px; }
-  #regionCard .env { margin-top: 6px; font-family: var(--font-label); font-size: 12px; font-weight: 600;
+  #regionCard .env { margin-top: 6px; font-family: var(--font-label); font-size: 13px; font-weight: 600;
     letter-spacing: .6px; line-height: 1.5; color: #ffd98a; overflow-wrap: break-word; }
-  #minimap { position: absolute; right: 16px; top: 218px; width: 132px; height: 132px; border-radius: 50%;
+  #minimap { position: absolute; right: 16px; top: 218px; width: 116px; height: 116px; border-radius: 50%;
     border: 2px solid rgba(216,179,107,.65); box-shadow: 0 8px 26px rgba(0,0,0,.45); }
   #bottombar { position: absolute; left: 16px; right: 16px; bottom: 14px; display: flex;
     justify-content: space-between; align-items: flex-end; gap: 12px; }
   #gearCard { padding: 10px 14px; font-family: var(--font-label); font-size: 13px; letter-spacing: .3px; line-height: 1.5; }
   #gearCard b { color: #ffd98a; }
   #baitRow { display: flex; gap: 6px; margin-top: 7px; }
-  #baitRow button { padding: 5px 9px; font-family: var(--font-label); font-size: 12px; font-weight: 600; letter-spacing: .4px; }
+  #baitRow button { padding: 6px 10px; font-family: var(--font-label); font-size: 13px; font-weight: 600; letter-spacing: .4px; }
   #menuBtns { display: flex; gap: 8px; }
   #menuBtns button { padding: 10px 15px; font-family: var(--font-head); font-size: 14.5px; font-weight: 700; letter-spacing: 1.6px; font-variant: small-caps; }
-  #prompt { position: absolute; left: 50%; bottom: 118px; transform: translateX(-50%);
-    padding: 10px 22px; font-family: var(--font-head); font-size: 17.5px; letter-spacing: .8px; text-align: center; white-space: nowrap; }
+  #prompt { position: absolute; left: 50%; bottom: 140px; z-index: 6; transform: translateX(-50%);
+    padding: 11px 24px; font-family: var(--font-head); font-size: 19px; font-weight: 700; letter-spacing: .8px; text-align: center; white-space: nowrap; }
   #prompt b { color: #ffd76a; }
-  #banner { position: absolute; left: 50%; top: 21%; transform: translateX(-50%); text-align: center;
-    width: min(600px, 47vw); pointer-events: none;
+  #banner { position: absolute; left: 50%; top: 14.5%; transform: translateX(-50%); text-align: center;
+    width: min(560px, 44vw); pointer-events: none;
     text-shadow: 0 3px 18px rgba(0,0,0,.75); opacity: 0; transition: opacity .35s; }
-  #banner h2 { font-size: 42px; letter-spacing: 4.5px; font-variant: small-caps; line-height: 1.08; }
+  #banner h2 { font-size: 36px; letter-spacing: 3.5px; font-variant: small-caps; line-height: 1.08; }
   body:has(.overlay.open) #prompt, body:has(.overlay.open) #toast { display: none !important; }
-  #banner p { font-family: var(--font-flavour); font-style: italic; font-size: 18.5px; letter-spacing: .4px; color: #d8f2ec; margin-top: 4px; }
+  #banner p { display: inline-block; font-family: var(--font-label); font-weight: 700; font-size: 17px; letter-spacing: .5px; color: #ffffff; margin-top: 7px; padding: 5px 18px; border-radius: 999px; background: rgba(8,26,40,.72); border: 1px solid rgba(216,179,107,.55); text-shadow: none; }
   #banner.danger h2 { color: #ff5a4a; font-size: 46px; text-shadow: 0 0 34px rgba(255,60,40,.75), 0 3px 18px rgba(0,0,0,.8); }
   #banner.danger p { color: #ffc9c0; }
   #banner.legend h2 { color: #ffd76a; text-shadow: 0 0 36px rgba(255,200,80,.8), 0 3px 18px rgba(0,0,0,.8); }
@@ -86,7 +86,7 @@
     padding: 12px 18px 14px; text-align: center; }
   #castMeter { bottom: 178px; }
   #fightMeter { bottom: 150px; width: 470px; }
-  .meterLabel { font-family: var(--font-label); font-size: 10.5px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: #a8d8d2;
+  .meterLabel { font-family: var(--font-label); font-size: 12px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; color: #a8d8d2;
     display: flex; justify-content: space-between; margin-bottom: 5px; }
   .meter { height: 17px; border-radius: 9px; background: rgba(255,255,255,.14);
     border: 1px solid rgba(255,255,255,.25); overflow: hidden; position: relative; }
@@ -98,23 +98,25 @@
   #staminaFill { background: linear-gradient(90deg,#e58c70,#ffd76a); }
   #distFill { background: linear-gradient(90deg,#69c8ff,#69d5d0); }
   .meterRow { margin-top: 9px; }
-  #biteFlash { position: absolute; left: 50%; top: 34%; transform: translate(-50%,-50%);
-    font-family: var(--font-display); font-size: 62px; font-weight: 700; letter-spacing: 7px; color: #ffd76a;
-    text-shadow: 0 4px 26px rgba(0,0,0,.8); display: none; }
+  #staminaPct, #distText, #castDist { font-family: var(--font-num); font-size: 17px; font-weight: 800; letter-spacing: .5px; color: #ffd76a; font-variant-numeric: tabular-nums; }
+  #fightName { font-size: 14px; color: #ffffff; }
+  #biteFlash { position: absolute; left: 50%; top: 41%; transform: translate(-50%,-50%);
+    font-family: var(--font-display); font-size: 74px; font-weight: 700; letter-spacing: 7px; color: #ffd76a;
+    text-shadow: 0 3px 0 rgba(90,50,0,.85), 0 6px 30px rgba(0,0,0,.9); display: none; }
   #toast { position: absolute; left: 50%; bottom: 196px; transform: translateX(-50%);
     padding: 9px 20px; font-family: var(--font-flavour); font-style: italic; font-size: 16.5px; display: none; }
 
   .overlay { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
     background: radial-gradient(ellipse at center, rgba(8,24,38,.25), rgba(6,18,30,.68)); }
   .overlay.open { display: flex; }
-  .sheet { width: min(880px, 94vw); max-height: 88vh; overflow: auto; padding: 26px 30px; }
+  .sheet { width: min(880px, 94vw); max-height: 92vh; overflow: auto; padding: 20px 28px; }
   .sheet h2 { font-size: 34px; letter-spacing: 2.4px; font-variant: small-caps; }
   .sheet .sub { color: #a8d8d2; margin: 4px 0 16px; font-family: var(--font-flavour); font-style: italic; font-size: 15.5px; letter-spacing: .3px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(262px, 1fr)); gap: 12px; }
   .card { padding: 13px 15px; border-radius: 12px; background: rgba(255,255,255,.06);
     border: 1px solid rgba(255,255,255,.14); }
   .card h4 { font-family: var(--font-head); font-size: 17.5px; font-weight: 700; letter-spacing: 1.1px; font-variant: small-caps; }
-  .card p { font-size: 13.5px; font-variant-numeric: tabular-nums; color: #cfe4de; line-height: 1.45; margin: 4px 0 9px; }
+  .card p { font-size: 14.5px; font-variant-numeric: tabular-nums; color: #cfe4de; line-height: 1.45; margin: 4px 0 9px; }
   .card .price { color: #ffd76a; font-family: var(--font-num); font-weight: 800; letter-spacing: .4px; }
   .closeRow { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
   #menuSheet { text-align: center; width: min(620px, 94vw); padding: 40px 44px 34px; }
@@ -162,8 +164,8 @@
     border-bottom-width: 3px; border-radius: 6px; padding: 1px 7px; font-family: inherit; font-size: 13px; }
   #helpSheet table { width: 100%; border-collapse: collapse; font-size: 15px; }
   #helpSheet td { padding: 7px 6px; border-bottom: 1px solid rgba(255,255,255,.1); }
-  #footerCounts { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%);
-    font-family: var(--font-label); font-weight: 600; font-size: 9.5px; letter-spacing: 3px; color: rgba(230,245,240,.75); text-transform: uppercase;
+  #footerCounts { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%);
+    font-family: var(--font-label); font-weight: 700; font-size: 11px; letter-spacing: 2px; color: rgba(255,250,235,.92); padding: 2px 14px; border-radius: 999px; background: rgba(8,26,40,.55); text-transform: uppercase;
     text-shadow: 0 1px 6px rgba(0,0,0,.8); white-space: nowrap; }
 </style>
 <script type="importmap">
